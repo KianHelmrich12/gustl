@@ -135,6 +135,14 @@ async def test_add_recipe_to_shopping_list(
         hass, "add_to_shopping_list", {"recipe_id": recipe_id, "only_missing": False}
     )
     assert everything["added"] == ["600 g Kartoffeln", "200 ml Sahne", "1 Zwiebel"]
+
+    # Food named as at hand replaces the pantry.
+    at_hand = await _call(
+        hass,
+        "add_to_shopping_list",
+        {"recipe_id": recipe_id, "ingredients": ["Zwiebel", "Sahne"]},
+    )
+    assert at_hand["added"] == ["600 g Kartoffeln"]
     with pytest.raises(ServiceValidationError):
         await _call(hass, "add_to_shopping_list", {})
 

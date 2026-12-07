@@ -568,6 +568,10 @@
         "only_missing": {
           "name": "Nur Fehlendes",
           "description": "Zutaten, die im Vorrat sind, und Grundzutaten wie Salz weglassen."
+        },
+        "ingredients": {
+          "name": "Was da ist",
+          "description": "Mit „Nur Fehlendes“: diese Zutaten statt des Vorrats als vorhanden zählen."
         }
       }
     },

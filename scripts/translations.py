@@ -472,6 +472,13 @@ services = {
                     "Leave out ingredients that are in the pantry and staples such as salt.",
                 ),
             ),
+            "ingredients": (
+                T("Was da ist", "At hand"),
+                T(
+                    "Mit „Nur Fehlendes“: diese Zutaten statt des Vorrats als vorhanden zählen.",
+                    "With “Only missing”: count these ingredients as at hand instead of the pantry.",
+                ),
+            ),
         },
     ),
     "import_file": (

@@ -268,6 +268,7 @@ SCHEMAS: dict[GustlService, probatio.Schema] = {
             probatio.Optional(Arg.RECIPE_ID): cv.string,
             probatio.Optional(Arg.SERVINGS): _POSITIVE,
             probatio.Optional(Arg.ONLY_MISSING, default=True): cv.boolean,
+            probatio.Optional(Arg.INGREDIENTS): _STR_LIST,
         }
     ),
     GustlService.IMPORT_FILE: probatio.Schema(
@@ -709,7 +710,11 @@ async def _add_to_shopping_list(
     if recipe_id := call.data.get(Arg.RECIPE_ID):
         recipe = _recipe(data, recipe_id)
         servings = call.data.get(Arg.SERVINGS) or data.settings.household_size
-        at_home = available_foods(data, None) if call.data[Arg.ONLY_MISSING] else {}
+        at_home = (
+            available_foods(data, call.data.get(Arg.INGREDIENTS))
+            if call.data[Arg.ONLY_MISSING]
+            else {}
+        )
         missing = set(missing_foods(recipe, at_home))
         texts.extend(
             (format_ingredient(line, data.settings.language), recipe.name)

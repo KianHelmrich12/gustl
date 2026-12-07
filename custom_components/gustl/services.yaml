@@ -405,3 +405,8 @@ add_to_shopping_list:
       default: true
       selector:
         boolean:
+    ingredients:
+      example: "Nudeln, Tomaten"
+      selector:
+        text:
+          multiple: true
