@@ -45,15 +45,15 @@ export class GustlShopping extends LitElement {
     return html`
       ${this._error ? html`<div class="banner error">${this._error}</div>` : nothing}
       <section class="card">
-        <form class="row" @submit=${this._add}>
+        <form class="row nowrap" @submit=${this._add}>
           <input
             class="grow"
             .value=${this._text}
             placeholder=${t("add_item")}
             @input=${(e: Event) => (this._text = (e.target as HTMLInputElement).value)}
           />
-          <button class="primary" type="submit" ?disabled=${!this._text.trim()}>
-            <ha-icon icon="mdi:plus"></ha-icon>${t("add")}
+          <button class="primary" type="submit" title=${t("add")} ?disabled=${!this._text.trim()}>
+            <ha-icon icon="mdi:plus"></ha-icon><span class="label">${t("add")}</span>
           </button>
         </form>
         ${!open.length && !done.length ? html`<p class="muted">${t("shopping_empty")}</p>` : nothing}
@@ -159,6 +159,17 @@ export class GustlShopping extends LitElement {
       }
       .small {
         font-size: 0.85em;
+      }
+      .nowrap {
+        flex-wrap: nowrap;
+      }
+      .nowrap input {
+        min-width: 0;
+      }
+      @media (max-width: 600px) {
+        .label {
+          display: none;
+        }
       }
       .done-head {
         align-items: center;
