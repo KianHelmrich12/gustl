@@ -21,6 +21,7 @@ from .const import (
     STORAGE_KEY_RECIPES,
     STORAGE_KEY_SHOPPING,
     STORAGE_VERSION,
+    Slot,
 )
 from .models import MealPlanEntry, Recipe, ShoppingItem, ShoppingStatus
 
@@ -41,6 +42,9 @@ class ShoppingData(TypedDict):
     """Stored shopping list."""
 
     items: list[dict[str, Any]]
+
+
+_SLOT_ORDER = {slot.value: index for index, slot in enumerate(Slot)}
 
 
 class NotFoundError(KeyError):
@@ -228,7 +232,7 @@ class PlanRepository(_Repository):
         """Return entries with ``start <= day <= end``, in time order."""
         return sorted(
             (e for e in self._entries.values() if start <= e.day <= end),
-            key=lambda e: (e.day, e.slot),
+            key=lambda e: (e.day, _SLOT_ORDER.get(e.slot, len(_SLOT_ORDER)), e.slot),
         )
 
     def find(self, day: date, slot: str) -> MealPlanEntry | None:
