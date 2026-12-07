@@ -40,7 +40,7 @@
               "household_size": "Standardportionen für Planung und Einkauf.",
               "language": "Sprache für Einkaufsliste, Mengen und KI-Texte.",
               "diet": "Wird bei Vorschlägen und der Planung beachtet.",
-              "exclusions": "Zutaten, die nie vorkommen dürfen. Wird nur lokal gespeichert und nur bei Planungen an die KI gegeben.",
+              "exclusions": "Zutaten, die nie vorkommen dürfen. Rezepte damit werden vor der KI-Planung aussortiert; die Liste selbst wird nicht an die KI gegeben.",
               "dislikes": "Zutaten, die möglichst vermieden werden."
             }
           },
@@ -54,7 +54,8 @@
               "meal_duration": "Dauer einer Mahlzeit",
               "no_repeat_days": "Keine Wiederholung innerhalb von",
               "weekday_minutes": "Kochzeit unter der Woche",
-              "weekend_minutes": "Kochzeit am Wochenende"
+              "weekend_minutes": "Kochzeit am Wochenende",
+              "busy_calendars": "Termin-Kalender"
             },
             "data_description": {
               "slots": "Welche Mahlzeiten des Tages geplant werden.",
@@ -64,7 +65,8 @@
               "meal_duration": "Länge der Kalendereinträge in Minuten.",
               "no_repeat_days": "Tage, bis ein Gericht wieder vorgeschlagen wird.",
               "weekday_minutes": "Maximale Minuten pro Gericht von Montag bis Freitag.",
-              "weekend_minutes": "Maximale Minuten pro Gericht am Wochenende."
+              "weekend_minutes": "Maximale Minuten pro Gericht am Wochenende.",
+              "busy_calendars": "Termine aus diesen Kalendern kürzen die Kochzeit davor. Liegt ein Termin auf der Mahlzeit, werden Reste geplant."
             }
           },
           "ai": {
@@ -124,11 +126,19 @@
   "services": {
     "import_recipe": {
       "name": "Rezept importieren",
-      "description": "Importiert ein Rezept von einer Webseite (schema.org/Recipe).",
+      "description": "Importiert ein Rezept von einer Webseite, aus Text oder von einem Foto. Webseiten ohne schema.org/Recipe, Text und Fotos werden per AI Task gelesen.",
       "fields": {
         "url": {
           "name": "URL",
           "description": "Adresse der Rezeptseite."
+        },
+        "text": {
+          "name": "Text",
+          "description": "Rezept als Text, z. B. aus einer Nachricht."
+        },
+        "image": {
+          "name": "Foto",
+          "description": "Foto eines Rezepts, z. B. aus einem Kochbuch. Die AI-Task-Entität muss Anhänge unterstützen."
         },
         "update_existing": {
           "name": "Vorhandenes aktualisieren",
@@ -356,6 +366,40 @@
         }
       }
     },
+    "generate_plan": {
+      "name": "Essensplan erstellen",
+      "description": "Plant freie Mahlzeiten mit Rezepten aus der Sammlung. Beachtet Ernährungsform, Ausschlüsse, Kochzeit und Wiederholungen. Mit AI Task wählt die KI aus passenden Rezepten, sonst wird regelbasiert geplant.",
+      "fields": {
+        "start_date": {
+          "name": "Startdatum",
+          "description": "Erster Tag. Standard: heute."
+        },
+        "days": {
+          "name": "Tage",
+          "description": "Anzahl der Tage."
+        },
+        "slots": {
+          "name": "Mahlzeiten",
+          "description": "Standard: die Mahlzeiten aus den Optionen."
+        },
+        "wishes": {
+          "name": "Wünsche",
+          "description": "Zum Beispiel „mehr Fisch, am Freitag Pizza“. Nur mit KI."
+        },
+        "overwrite": {
+          "name": "Überschreiben",
+          "description": "Auch bereits geplante Mahlzeiten neu planen."
+        },
+        "dry_run": {
+          "name": "Nur Vorschlag",
+          "description": "Plan zurückgeben, aber nicht speichern."
+        },
+        "use_ai": {
+          "name": "KI verwenden",
+          "description": "Standard: KI, wenn eingerichtet. Aus: immer regelbasiert."
+        }
+      }
+    },
     "generate_shopping_list": {
       "name": "Einkaufsliste erzeugen",
       "description": "Erzeugt die Einkaufsliste aus dem Essensplan. Zuvor erzeugte Einträge werden ersetzt, eigene bleiben.",
@@ -396,8 +440,32 @@
     "meal_needs_recipe_or_title": {
       "message": "Bitte ein Rezept oder einen Titel angeben."
     },
+    "import_needs_source": {
+      "message": "Bitte eine URL, einen Text oder ein Foto angeben."
+    },
+    "ai_unavailable": {
+      "message": "AI Task ist nicht eingerichtet. Richte eine KI-Integration ein und wähle in den Gustl-Optionen eine AI-Task-Entität."
+    },
+    "ai_unavailable_reason": {
+      "message": "AI Task kann nicht verwendet werden: {error}"
+    },
+    "ai_failed": {
+      "message": "Die KI-Anfrage ist fehlgeschlagen: {error}"
+    },
+    "ai_invalid_response": {
+      "message": "Die KI hat keine verwertbare Antwort geliefert."
+    },
+    "ai_no_recipe": {
+      "message": "Die KI hat kein Rezept gefunden."
+    },
     "no_leftovers_source": {
       "message": "In den sieben Tagen davor gibt es keine Mahlzeit mit diesem Rezept, deren Reste es geben könnte."
+    }
+  },
+  "issues": {
+    "ai_task_entity_missing": {
+      "title": "AI-Task-Entität für Gustl fehlt",
+      "description": "Die in Gustl gewählte AI-Task-Entität {entity_id} gibt es nicht mehr. Wähle in den Gustl-Optionen eine andere oder lass das Feld leer, um die bevorzugte Entität zu nutzen. Bis dahin plant Gustl ohne KI."
     }
   }
 }

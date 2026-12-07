@@ -40,7 +40,7 @@
               "household_size": "Default servings for planning and shopping.",
               "language": "Language for the shopping list, quantities and AI texts.",
               "diet": "Respected in suggestions and planning.",
-              "exclusions": "Ingredients that must never be used. Stored locally only and only passed to the AI when planning.",
+              "exclusions": "Ingredients that must never be used. Recipes with them are filtered out before AI planning; the list itself is not sent to the AI.",
               "dislikes": "Ingredients to avoid where possible."
             }
           },
@@ -54,7 +54,8 @@
               "meal_duration": "Meal duration",
               "no_repeat_days": "No repeat within",
               "weekday_minutes": "Cooking time on weekdays",
-              "weekend_minutes": "Cooking time on weekends"
+              "weekend_minutes": "Cooking time on weekends",
+              "busy_calendars": "Busy calendars"
             },
             "data_description": {
               "slots": "Which meals of the day are planned.",
@@ -64,7 +65,8 @@
               "meal_duration": "Length of the calendar events in minutes.",
               "no_repeat_days": "Days before a dish is suggested again.",
               "weekday_minutes": "Maximum minutes per dish Monday to Friday.",
-              "weekend_minutes": "Maximum minutes per dish on weekends."
+              "weekend_minutes": "Maximum minutes per dish on weekends.",
+              "busy_calendars": "Events in these calendars shorten the cooking time before a meal. If an event overlaps the meal, leftovers are planned."
             }
           },
           "ai": {
@@ -124,11 +126,19 @@
   "services": {
     "import_recipe": {
       "name": "Import recipe",
-      "description": "Imports a recipe from a web page (schema.org/Recipe).",
+      "description": "Imports a recipe from a web page, text or a photo. Pages without schema.org/Recipe, text and photos are read with AI Task.",
       "fields": {
         "url": {
           "name": "URL",
           "description": "Address of the recipe page."
+        },
+        "text": {
+          "name": "Text",
+          "description": "Recipe as text, e.g. from a message."
+        },
+        "image": {
+          "name": "Photo",
+          "description": "Photo of a recipe, e.g. from a cookbook. The AI task entity must support attachments."
         },
         "update_existing": {
           "name": "Update existing",
@@ -356,6 +366,40 @@
         }
       }
     },
+    "generate_plan": {
+      "name": "Generate meal plan",
+      "description": "Plans free meals with recipes from the collection. Respects diet, exclusions, cooking time and repeats. With AI Task the AI picks from suitable recipes, otherwise a rule-based plan is made.",
+      "fields": {
+        "start_date": {
+          "name": "Start date",
+          "description": "First day. Default: today."
+        },
+        "days": {
+          "name": "Days",
+          "description": "Number of days."
+        },
+        "slots": {
+          "name": "Meals",
+          "description": "Default: the meals from the options."
+        },
+        "wishes": {
+          "name": "Wishes",
+          "description": "For example \"more fish, pizza on Friday\". AI only."
+        },
+        "overwrite": {
+          "name": "Overwrite",
+          "description": "Also replan meals that are already planned."
+        },
+        "dry_run": {
+          "name": "Suggestion only",
+          "description": "Return the plan without saving it."
+        },
+        "use_ai": {
+          "name": "Use AI",
+          "description": "Default: AI if set up. Off: always rule-based."
+        }
+      }
+    },
     "generate_shopping_list": {
       "name": "Generate shopping list",
       "description": "Builds the shopping list from the meal plan. Previously generated items are replaced, manual ones are kept.",
@@ -396,8 +440,32 @@
     "meal_needs_recipe_or_title": {
       "message": "Please give a recipe or a title."
     },
+    "import_needs_source": {
+      "message": "Please give a URL, a text or a photo."
+    },
+    "ai_unavailable": {
+      "message": "AI Task is not set up. Set up an AI integration and choose an AI task entity in the Gustl options."
+    },
+    "ai_unavailable_reason": {
+      "message": "AI Task cannot be used: {error}"
+    },
+    "ai_failed": {
+      "message": "The AI request failed: {error}"
+    },
+    "ai_invalid_response": {
+      "message": "The AI did not return a usable answer."
+    },
+    "ai_no_recipe": {
+      "message": "The AI did not find a recipe."
+    },
     "no_leftovers_source": {
       "message": "There is no meal with this recipe in the seven days before that could leave leftovers."
+    }
+  },
+  "issues": {
+    "ai_task_entity_missing": {
+      "title": "AI task entity for Gustl is missing",
+      "description": "The AI task entity {entity_id} chosen in Gustl no longer exists. Choose another one in the Gustl options or leave the field empty to use the preferred entity. Until then Gustl plans without AI."
     }
   }
 }

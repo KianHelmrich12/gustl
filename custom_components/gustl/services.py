@@ -17,9 +17,10 @@ from homeassistant.core import (
     callback,
 )
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, selector
 from homeassistant.util import dt as dt_util
 
+from .ai import async_ai_available, async_extract_recipe
 from .const import (
     DOMAIN,
     EVENT_PLAN_UPDATED,
@@ -29,11 +30,17 @@ from .const import (
 )
 from .data import GustlConfigEntry, GustlData
 from .fetch import FetchError, async_fetch_page
-from .models import MealPlanEntry, Recipe, Source, Step, new_id
-from .recipes.ingredients import format_ingredient, parse_ingredient
-from .recipes.jsonld import NoRecipeFoundError, parse_recipe_html
+from .models import MealPlanEntry, Recipe, Source, new_id
+from .planning import async_plan
+from .recipes.ingredients import format_ingredient
+from .recipes.jsonld import (
+    NoRecipeFoundError,
+    ingredient_lines,
+    make_step,
+    page_text,
+    parse_recipe_html,
+)
 from .recipes.scaling import scale_ingredients
-from .recipes.text import extract_duration_seconds, extract_temperature_c
 from .shopping import build_shopping_items, merge_generated
 from .storage import NotFoundError
 
@@ -51,6 +58,7 @@ class GustlService(StrEnum):
     CLEAR_MEAL = "clear_meal"
     GET_MEAL_PLAN = "get_meal_plan"
     GENERATE_SHOPPING_LIST = "generate_shopping_list"
+    GENERATE_PLAN = "generate_plan"
 
 
 class Arg(StrEnum):
@@ -81,6 +89,14 @@ class Arg(StrEnum):
     LEFTOVERS = "leftovers"
     START_DATE = "start_date"
     END_DATE = "end_date"
+    TEXT = "text"
+    IMAGE = "image"
+    DAYS = "days"
+    SLOTS = "slots"
+    WISHES = "wishes"
+    OVERWRITE = "overwrite"
+    DRY_RUN = "dry_run"
+    USE_AI = "use_ai"
 
 
 _POSITIVE = probatio.All(probatio.Coerce(float), probatio.Range(min=0.25, max=100))
@@ -103,7 +119,11 @@ _RECIPE_FIELDS: dict[Any, Any] = {
 SCHEMAS: dict[GustlService, probatio.Schema] = {
     GustlService.IMPORT_RECIPE: probatio.Schema(
         {
-            probatio.Required(Arg.URL): cv.url,
+            probatio.Optional(Arg.URL): cv.url,
+            probatio.Optional(Arg.TEXT): cv.string,
+            probatio.Optional(Arg.IMAGE): selector.MediaSelector(
+                {"accept": ["image/*"]}
+            ),
             probatio.Optional(Arg.UPDATE_EXISTING, default=False): cv.boolean,
         }
     ),
@@ -167,6 +187,21 @@ SCHEMAS: dict[GustlService, probatio.Schema] = {
             probatio.Optional(Arg.END_DATE): cv.date,
         }
     ),
+    GustlService.GENERATE_PLAN: probatio.Schema(
+        {
+            probatio.Optional(Arg.START_DATE): cv.date,
+            probatio.Optional(Arg.DAYS, default=7): probatio.All(
+                probatio.Coerce(int), probatio.Range(min=1, max=28)
+            ),
+            probatio.Optional(Arg.SLOTS): probatio.All(
+                cv.ensure_list, [probatio.In([s.value for s in Slot])]
+            ),
+            probatio.Optional(Arg.WISHES): cv.string,
+            probatio.Optional(Arg.OVERWRITE, default=False): cv.boolean,
+            probatio.Optional(Arg.DRY_RUN, default=False): cv.boolean,
+            probatio.Optional(Arg.USE_AI): cv.boolean,
+        }
+    ),
 }
 
 
@@ -200,18 +235,6 @@ def _date_range(call: ServiceCall) -> tuple[date, date]:
     return start, end
 
 
-def _steps(texts: list[str]) -> list[Step]:
-    return [
-        Step(
-            text=text,
-            duration_s=extract_duration_seconds(text),
-            temperature_c=extract_temperature_c(text),
-        )
-        for text in texts
-        if text.strip()
-    ]
-
-
 def _apply_fields(recipe: Recipe, data: dict[str, Any]) -> None:
     if Arg.NAME in data:
         recipe.name = data[Arg.NAME]
@@ -220,11 +243,9 @@ def _apply_fields(recipe: Recipe, data: dict[str, Any]) -> None:
     if Arg.SERVINGS in data:
         recipe.servings = data[Arg.SERVINGS]
     if Arg.INGREDIENTS in data:
-        recipe.ingredients = [
-            parse_ingredient(i) for i in data[Arg.INGREDIENTS] if i.strip()
-        ]
+        recipe.ingredients = ingredient_lines(data[Arg.INGREDIENTS])
     if Arg.STEPS in data:
-        recipe.steps = _steps(data[Arg.STEPS])
+        recipe.steps = [make_step(t.strip()) for t in data[Arg.STEPS] if t.strip()]
     if Arg.TAGS in data:
         recipe.tags = [t.strip() for t in data[Arg.TAGS] if t.strip()]
     for arg, attr in (
@@ -265,12 +286,9 @@ def plan_response(entry: MealPlanEntry, data: GustlData) -> dict[str, Any]:
     return result
 
 
-async def _import_recipe(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
-    data = _entry(hass).runtime_data
-    url: str = call.data[Arg.URL]
-    existing = data.recipes.find_by_source_url(url)
-    if existing and not call.data[Arg.UPDATE_EXISTING]:
-        return {"recipe": recipe_response(existing, data), "created": False}
+async def _recipe_from_url(
+    hass: HomeAssistant, data: GustlData, url: str, call: ServiceCall
+) -> Recipe:
     try:
         page = await async_fetch_page(hass, url)
     except FetchError as err:
@@ -280,13 +298,52 @@ async def _import_recipe(hass: HomeAssistant, call: ServiceCall) -> ServiceRespo
             translation_placeholders={"url": url, "error": str(err)},
         ) from err
     try:
-        recipe = parse_recipe_html(page, url=url)
+        return parse_recipe_html(page, url=url)
     except NoRecipeFoundError as err:
-        raise HomeAssistantError(
-            translation_domain=DOMAIN,
-            translation_key="no_recipe_found",
-            translation_placeholders={"url": url},
-        ) from err
+        if not async_ai_available(hass, data.settings):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="no_recipe_found",
+                translation_placeholders={"url": url},
+            ) from err
+    LOGGER.debug("No JSON-LD recipe on %s, asking AI", url)
+    return await async_extract_recipe(
+        hass, data.settings, text=page_text(page), url=url, context=call.context
+    )
+
+
+async def _import_recipe(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    data = _entry(hass).runtime_data
+    url: str | None = call.data.get(Arg.URL)
+    text: str | None = call.data.get(Arg.TEXT)
+    image: dict[str, Any] | None = call.data.get(Arg.IMAGE)
+    if not (url or text or image):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="import_needs_source"
+        )
+    existing = data.recipes.find_by_source_url(url) if url else None
+    if existing and not call.data[Arg.UPDATE_EXISTING]:
+        return {"recipe": recipe_response(existing, data), "created": False}
+    if url:
+        recipe = await _recipe_from_url(hass, data, url, call)
+    else:
+        attachments = (
+            [
+                {
+                    "media_content_id": image["media_content_id"],
+                    "media_content_type": image["media_content_type"],
+                }
+            ]
+            if image
+            else None
+        )
+        recipe = await async_extract_recipe(
+            hass,
+            data.settings,
+            text=text,
+            attachments=attachments,
+            context=call.context,
+        )
     if existing:
         recipe.id = existing.id
         recipe.created_at = existing.created_at
@@ -294,7 +351,7 @@ async def _import_recipe(hass: HomeAssistant, call: ServiceCall) -> ServiceRespo
         recipe.rating = existing.rating
         recipe.notes = existing.notes
     data.recipes.async_save(recipe)
-    LOGGER.debug("Imported recipe %s from %s", recipe.name, url)
+    LOGGER.debug("Imported recipe %s (%s)", recipe.name, recipe.source.origin)
     return {"recipe": recipe_response(recipe, data), "created": existing is None}
 
 
@@ -436,6 +493,42 @@ async def _generate_shopping_list(
     return {"items": [i.to_dict() for i in generated]}
 
 
+async def _generate_plan(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    data = _entry(hass).runtime_data
+    start: date = call.data.get(Arg.START_DATE) or dt_util.now().date()
+    slots = [Slot(s) for s in call.data[Arg.SLOTS]] if Arg.SLOTS in call.data else None
+    result, entries = await async_plan(
+        hass,
+        data,
+        start=start,
+        days=call.data[Arg.DAYS],
+        slots=slots,
+        wishes=call.data.get(Arg.WISHES),
+        overwrite=call.data[Arg.OVERWRITE],
+        use_ai=call.data.get(Arg.USE_AI),
+        context=call.context,
+    )
+    end = start + timedelta(days=call.data[Arg.DAYS] - 1)
+    if not call.data[Arg.DRY_RUN]:
+        for entry in entries:
+            data.plan.async_save(entry)
+        hass.bus.async_fire(
+            EVENT_PLAN_UPDATED,
+            {"start_date": start.isoformat(), "end_date": end.isoformat()},
+        )
+    return {
+        "start_date": start.isoformat(),
+        "end_date": end.isoformat(),
+        "used_ai": result.used_ai,
+        "saved": not call.data[Arg.DRY_RUN],
+        "meals": [meal.to_dict() for meal in result.meals],
+        "unfilled": [
+            {"date": r.day.isoformat(), "slot": r.slot.value, "minutes": r.minutes}
+            for r in result.unfilled
+        ],
+    }
+
+
 _HANDLERS: dict[
     GustlService,
     tuple[
@@ -456,6 +549,7 @@ _HANDLERS: dict[
         _generate_shopping_list,
         SupportsResponse.OPTIONAL,
     ),
+    GustlService.GENERATE_PLAN: (_generate_plan, SupportsResponse.OPTIONAL),
 }
 
 

@@ -13,6 +13,7 @@
     "set_meal": { "service": "mdi:calendar-plus" },
     "clear_meal": { "service": "mdi:calendar-remove" },
     "get_meal_plan": { "service": "mdi:calendar-text" },
-    "generate_shopping_list": { "service": "mdi:cart-plus" }
+    "generate_shopping_list": { "service": "mdi:cart-plus" },
+    "generate_plan": { "service": "mdi:calendar-star" }
   }
 }

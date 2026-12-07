@@ -1,11 +1,19 @@
 import_recipe:
   fields:
     url:
-      required: true
       example: "https://www.example.com/rezept/zucchini-feta-pasta"
       selector:
         text:
           type: url
+    text:
+      selector:
+        text:
+          multiline: true
+    image:
+      selector:
+        media:
+          accept:
+            - "image/*"
     update_existing:
       default: false
       selector:
@@ -221,3 +229,40 @@ generate_shopping_list:
   fields:
     start_date: *start
     end_date: *start
+
+generate_plan:
+  fields:
+    start_date:
+      selector:
+        date:
+    days:
+      default: 7
+      selector:
+        number:
+          min: 1
+          max: 28
+          mode: box
+    slots:
+      selector:
+        select:
+          multiple: true
+          translation_key: slot
+          options:
+            - breakfast
+            - lunch
+            - dinner
+    wishes:
+      example: "Mehr Fisch, am Freitag Pizza"
+      selector:
+        text:
+    overwrite:
+      default: false
+      selector:
+        boolean:
+    dry_run:
+      default: false
+      selector:
+        boolean:
+    use_ai:
+      selector:
+        boolean:
