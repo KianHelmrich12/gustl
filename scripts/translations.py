@@ -587,6 +587,14 @@ exceptions = {
         "AI Task kann nicht verwendet werden: {error}",
         "AI Task cannot be used: {error}",
     ),
+    "text_needs_ai": T(
+        "Ohne KI liest Gustl nur Rezepttexte mit dem Namen in der ersten Zeile und "
+        "den Abschnitten „Zutaten:“ und „Zubereitung:“. Ergänze sie oder wähle in "
+        "den Gustl-Optionen eine AI-Task-Entität.",
+        "Without AI, Gustl only reads recipe texts with the name on the first line "
+        'and the sections "Ingredients:" and "Instructions:". Add them or choose an '
+        "AI task entity in the Gustl options.",
+    ),
     "ai_failed": T(
         "Die KI-Anfrage ist fehlgeschlagen: {error}", "The AI request failed: {error}"
     ),

@@ -43,6 +43,7 @@ from .recipes.jsonld import (
     page_text,
     parse_recipe_html,
 )
+from .recipes.plain import recipe_from_plain_text
 from .recipes.scaling import scale_ingredients
 from .shopping import STAPLES, build_shopping_items, manual_item, merge_generated
 from .storage import NotFoundError
@@ -411,6 +412,14 @@ async def _import_recipe(hass: HomeAssistant, call: ServiceCall) -> ServiceRespo
         return {"recipe": recipe_response(existing, data), "created": False}
     if url:
         recipe = await _recipe_from_url(hass, data, url, call)
+    elif text and not image and not async_ai_available(hass, data.settings):
+        # Without AI only a text with "Zutaten" and "Zubereitung" can be read.
+        parsed = recipe_from_plain_text(text, servings=data.settings.household_size)
+        if parsed is None:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="text_needs_ai"
+            )
+        recipe = parsed
     else:
         attachments = (
             [

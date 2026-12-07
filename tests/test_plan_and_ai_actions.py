@@ -199,10 +199,17 @@ async def test_import_recipe_with_ai(
         await _call(hass, "import_recipe")
     assert err.value.translation_key == "import_needs_source"
 
-    # Without AI, text import reports that AI is missing.
+    # Without AI, only a text with sections can be read.
     with pytest.raises(HomeAssistantError) as err:
         await _call(hass, "import_recipe", {"text": "Dal"})
-    assert err.value.translation_key == "ai_unavailable"
+    assert err.value.translation_key == "text_needs_ai"
+    result = await _call(
+        hass,
+        "import_recipe",
+        {"text": "Dal\nZutaten:\n250 g rote Linsen\nZubereitung:\nKochen."},
+    )
+    assert result["recipe"]["name"] == "Dal"
+    assert result["recipe"]["source"]["origin"] == "text"
 
     _enable_ai(hass)
     mock = AsyncMock(return_value=GenDataTaskResult("c", AI_RECIPE))
@@ -240,4 +247,4 @@ async def test_import_recipe_with_ai(
             "name": None,
         }
         assert mock.call_args.kwargs["instructions"].endswith("Dal\n250 g Linsen")
-    assert len(init_integration.runtime_data.recipes.recipes) == 3
+    assert len(init_integration.runtime_data.recipes.recipes) == 4
