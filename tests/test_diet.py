@@ -24,6 +24,8 @@ def _recipe(*lines: str, tags: list[str] | None = None) -> Recipe:
     ("food", "diet", "allowed"),
     [
         ("Hähnchenbrust", Diet.VEGETARIAN, False),
+        ("Hähnchen", Diet.VEGETARIAN, False),
+        ("Clementinen", Diet.VEGAN, True),
         ("Rinderhackfleisch", Diet.PESCETARIAN, False),
         ("Lachsfilet", Diet.PESCETARIAN, True),
         ("Lachsfilet", Diet.VEGETARIAN, False),

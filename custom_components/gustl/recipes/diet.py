@@ -39,7 +39,14 @@ _DIET_TAGS: dict[Diet, tuple[str, ...]] = {
 
 def _contains(key: str, words: Iterable[str]) -> bool:
     parts = key.split("_")
-    return any(word in parts or (len(word) >= 5 and word in key) for word in words)
+    # Keys of the last word lose plural endings ("hähnchen" → "hahnch"), so also
+    # match word starts.
+    return any(
+        word in parts
+        or (len(word) >= 5 and word in key)
+        or (len(word) >= 4 and any(part.startswith(word) for part in parts))
+        for word in words
+    )
 
 
 def _is_plant_variant(key: str) -> bool:
