@@ -362,3 +362,22 @@ Node LTS. Der Devcontainer bringt Python 3.14 und Node mit, `scripts/develop` st
 5. **Lizenz:** MIT oder Apache-2.0?
 6. **Arbeitsbranch:** Diese Umgebung schreibt den Branch `claude/modest-meitner-7kz5uj` vor, von dem aus ich Draft-PRs
    gegen `main` öffnen würde. Commit-Nachrichten und PR-Texte schreibe ich nach deiner Regel ohne KI-Verweise.
+
+---
+
+## 11. Stand der Umsetzung (0.2) und Abweichungen vom Vorschlag
+
+Umgesetzt sind die Phasen 1–5 mit diesen Abweichungen:
+
+| Vorschlag | Umsetzung | Grund |
+|---|---|---|
+| Vorrat pro Ort (Speisekammer, Kühlschrank, Gefrierschrank) | Eine Vorratsliste `todo.gustl_vorrat` mit MHD | Einfacher Einstieg; Orte lassen sich später als weitere Listen ergänzen. **Offen, ob gewünscht.** |
+| Geräteprofile (Home Connect, Miele …) und `gustl.preheat_appliance` | Skript pro Kochschritt (Option „Küche“), Event `gustl_cooking_step` und Trigger `gustl.cooking_step` mit `temperature_c` | Ein Skript deckt jedes Gerät ab, ohne Profile pflegen zu müssen. **Offen, ob Profile trotzdem gewünscht sind.** |
+| `gustl.scale_recipe` | `gustl.get_recipe` mit `servings` | Eine Action weniger, gleiche Funktion |
+| `next_step` / `previous_step` / `stop_cooking` | `gustl.cooking_step` (`action`/`step`), `gustl.finish_cooking` (`cooked`) | Weniger Actions, auch „springe zu Schritt 3“ möglich |
+| Websocket `gustl/recipes/…`, `gustl/plan/…`, `gustl/cooking/subscribe` | `gustl/overview`, `gustl/recipe`, `gustl/subscribe`; Änderungen laufen über die Actions | Panel, Automationen und Sprache verhalten sich gleich |
+| Event `gustl_cooking_step_changed` | `gustl_cooking_step` | kürzer |
+| Kochtimer neustartfest | `InMemoryTimerListEntity` | wie in Frage 4 für den Anfang vorgeschlagen |
+
+Noch nicht umgesetzt: `gustl.consume_pantry` (Vorrat nach dem Kochen abbuchen) und der Import von
+Mealie-/Tandoor-Exporten (`file`).
