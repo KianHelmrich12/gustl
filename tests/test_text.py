@@ -66,3 +66,9 @@ def test_clean_text() -> None:
         == "Tomaten & Feta würfeln"
     )
     assert clean_text(None) == ""
+
+
+def test_edge_cases() -> None:
+    assert parse_iso_duration("PT") is None
+    assert parse_iso_duration("P") is None
+    assert extract_duration_seconds("30 Sekunden pürieren") == 30
