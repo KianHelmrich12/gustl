@@ -34,8 +34,12 @@ Gustl speaks German and English.
 - **Cooking mode:** step by step on the panel, a dashboard card or by voice. Step times start
   kitchen timers on a `timer_list` entity; every step fires an event and can run a script, e.g.
   to preheat the oven.
-- **Sidebar panel** with week view, recipe book (import, create, scale) and cooking mode, plus
-  two **dashboard cards**.
+- **"What can I cook?"** in the panel and as an action: recipes you can make with what is in
+  the pantry (or what you name), new AI ideas for it, and one click to put what is missing on
+  the shopping list, save an idea as a recipe or plan it for today.
+- **Sidebar panel** with week view, recipe book (import, create, scale), "What can I cook?" with
+  a chat to your voice assistant, the shopping list by aisle and cooking mode, plus two
+  **dashboard cards**.
 
 ## Use cases
 
@@ -124,12 +128,19 @@ Gustl adds a **Gustl** entry to the sidebar:
   plan the week (with wishes) and generate the shopping list. Pantry items that expire soon are
   shown on top.
 - **Recipes:** search, import from a URL or text, create recipes, scale servings, delete.
+- **What can I cook?:** a chat with your voice assistant (Assist) and suggestions: enter what you
+  have (or leave it empty to use the pantry) and wishes. You get matching recipes with what is
+  missing and – with AI Task – new ideas. Buttons put the missing ingredients on the shopping
+  list, plan a recipe for today or save an idea as a recipe.
+- **Shopping:** the shopping list grouped by supermarket aisle; add items, check them off,
+  remove checked items.
 - **Cooking:** the current step in large type, back/next, a timer button for steps with a
   time, running timers with pause and cancel, the ingredients for the chosen servings.
 
 | | |
 |---|---|
 | ![Recipe](docs/images/panel-recipe.png) | ![Cooking mode](docs/images/panel-cooking.png) |
+| ![What can I cook?](docs/images/panel-ask.png) | ![Shopping list](docs/images/panel-shopping.png) |
 
 Two cards can be added to any dashboard (they appear in the card picker):
 
@@ -164,6 +175,8 @@ All actions are under the `gustl` domain. Most return data (`response_variable`)
 | `gustl.cooking_step` | Go to the `next`, `previous`, `first` or `last` step (`action`) or to step number `step`. |
 | `gustl.start_cooking_timer` | Start a timer for the current step (or step number `step`) with the time from its text. |
 | `gustl.consume_pantry` | Take the ingredients of `recipe_id` (for `servings`, default: household size) out of the pantry. Only items with a quantity in a matching unit are reduced, items that reach zero are removed, the earliest best-before date goes first. `dry_run: true` only returns the changes. |
+| `gustl.suggest_meals` | "What can I cook?": recipes that use the food at hand (`ingredients`, default: the pantry), with what is missing, plus up to `ideas` (0–5, default 3) new AI ideas. Optional `wishes`, `max_minutes`, `use_ai`. Only returns data. |
+| `gustl.add_to_shopping_list` | Put `items` and/or the ingredients of `recipe_id` (for `servings`) on the shopping list. With `only_missing` (default) staples and food at hand are left out: the pantry, or the `ingredients` you name. |
 | `gustl.finish_cooking` | End cooking mode. With `cooked: true` (default) the recipe is marked as cooked and the meal as done, and – if enabled in the options – its ingredients are taken out of the pantry. |
 
 Example: import a recipe and plan it for tomorrow.
@@ -360,7 +373,11 @@ Everything is stored locally in Home Assistant (`.storage/gustl.*`) and included
 Gustl does not use its own AI services or API keys. AI features run through Home Assistant's
 AI Task with the provider you configured. For planning, the AI receives the slots with their
 available minutes, the names, ids, tags and times of suitable recipes, the household size and
-your wishes. For imports, it receives the page text, the text or the photo you gave.
+your wishes. For imports, it receives the page text, the text or the photo you gave. For meal
+ideas ("What can I cook?"), it receives your diet, the food at hand (pantry or what you typed),
+the maximum time, the names of your recipes (so it suggests new dishes) and your wishes;
+exclusions and dislikes are not sent but checked by Gustl afterwards. The chat in the panel goes
+to your Assist agent like any voice request.
 
 ## Removal
 
