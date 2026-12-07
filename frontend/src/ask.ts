@@ -1,13 +1,19 @@
-import { LitElement, css, html, nothing } from "lit";
-import { call, errorText, isoDate } from "./api";
-import { localize } from "./i18n";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { call, errorText, isoDate, today } from "./api";
+import { formatMinutes, localize, type Key } from "./i18n";
 import { shared } from "./styles";
 import type { HomeAssistant, MealIdea, Overview, RecipeSuggestion, Suggestions } from "./types";
+import { startVoice, voiceRoute } from "./voice";
 
 interface ChatMessage {
   from: "user" | "assistant";
   text: string;
+  /** The question could not be answered; ``text`` is the error. */
+  error?: boolean;
 }
+
+/** Example questions shown as one-tap chips while the chat is empty. */
+const PROMPTS: Key[] = ["prompt_today", "prompt_tomorrow", "prompt_quick"];
 
 interface AssistPipeline {
   id: string;
@@ -119,15 +125,22 @@ export class GustlAsk extends LitElement {
             class="grow"
             .value=${this._have}
             placeholder=${t("at_hand")}
+            aria-label=${t("at_hand")}
             @input=${(e: Event) => (this._have = (e.target as HTMLInputElement).value)}
           />
           <input
             class="grow"
             .value=${this._wishes}
             placeholder=${t("wishes")}
+            aria-label=${t("wishes")}
             @input=${(e: Event) => (this._wishes = (e.target as HTMLInputElement).value)}
           />
-          <button class="primary" ?disabled=${this._loading} @click=${this._suggest}>
+          <button
+            class="primary"
+            ?disabled=${this._loading}
+            aria-busy=${this._loading ? "true" : "false"}
+            @click=${this._suggest}
+          >
             <ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>
             ${this._loading ? t("thinking") : t("suggest")}
           </button>
@@ -139,45 +152,101 @@ export class GustlAsk extends LitElement {
 
   private _renderChat() {
     const t = localize(this.hass);
+    const voice = voiceRoute(this.hass);
+    const empty = !this._chat.length && !this._asking;
     return html`<section class="card chat">
-        <div class="messages">
+        <div class="messages" role="log" aria-live="polite" aria-label=${t("ask")}>
+          ${empty
+            ? html`<div class="empty">
+                <ha-icon icon="mdi:chat-processing-outline"></ha-icon>
+                <span>${t("chat_empty")}</span>
+              </div>`
+            : nothing}
           ${this._chat.map(
-            (m) => html`<div class="message ${m.from}">${m.text}</div>`,
+            (m) => html`<div class="message ${m.from} ${m.error ? "failed" : ""}">${m.text}</div>`,
           )}
-          ${this._asking ? html`<div class="message assistant muted">${t("thinking")}</div>` : nothing}
+          ${this._asking
+            ? html`<div class="message assistant typing" aria-label=${t("thinking")}>
+                <span></span><span></span><span></span>
+              </div>`
+            : nothing}
         </div>
+        ${this._chat.length
+          ? nothing
+          : html`<div class="prompts">
+              ${PROMPTS.map(
+                (key) => html`<button
+                  type="button"
+                  class="prompt"
+                  ?disabled=${this._asking}
+                  @click=${() => this._send(t(key))}
+                >
+                  ${t(key)}
+                </button>`,
+              )}
+            </div>`}
         <form class="row nowrap" @submit=${this._ask}>
           <input
             class="grow"
             .value=${this._question}
             placeholder=${t("ask_placeholder")}
+            aria-label=${t("ask_placeholder")}
+            enterkeyhint="send"
+            autocomplete="off"
             @input=${(e: Event) => (this._question = (e.target as HTMLInputElement).value)}
           />
-          <button class="primary" type="submit" ?disabled=${this._asking || !this._question.trim()}>
-            <ha-icon icon="mdi:send"></ha-icon>${t("send")}
-          </button>
-          ${this._pipelines.length > 1
-            ? html`<select
-                class="agent"
-                title=${t("assistant")}
-                .value=${this._pipeline ?? ""}
-                @change=${(e: Event) => {
-                  this._pipeline = (e.target as HTMLSelectElement).value;
-                  this._reset();
-                }}
+          ${voice
+            ? html`<button
+                type="button"
+                class="icon"
+                title=${t("voice")}
+                aria-label=${t("voice")}
+                @click=${this._voice}
               >
-                ${this._pipelines.map(
-                  (p) => html`<option value=${p.id} ?selected=${p.id === this._pipeline}>${p.name}</option>`,
-                )}
-              </select>`
-            : nothing}
-          ${this._chat.length
-            ? html`<button type="button" class="flat" title=${t("new_chat")} @click=${this._reset}>
-                <ha-icon icon="mdi:refresh"></ha-icon>
+                <ha-icon icon="mdi:microphone"></ha-icon>
               </button>`
             : nothing}
+          <button
+            class="primary"
+            type="submit"
+            title=${t("send")}
+            aria-label=${t("send")}
+            ?disabled=${this._asking || !this._question.trim()}
+          >
+            <ha-icon icon="mdi:send"></ha-icon><span class="label">${t("send")}</span>
+          </button>
         </form>
-        <div class="muted small">${t("chat_hint")}</div>
+        ${this._pipelines.length > 1 || this._chat.length
+          ? html`<div class="row">
+              ${this._pipelines.length > 1
+                ? html`<select
+                    class="agent"
+                    aria-label=${t("assistant")}
+                    title=${t("assistant")}
+                    .value=${this._pipeline ?? ""}
+                    @change=${(e: Event) => {
+                      this._pipeline = (e.target as HTMLSelectElement).value;
+                      this._reset();
+                    }}
+                  >
+                    ${this._pipelines.map(
+                      (p) => html`<option value=${p.id} ?selected=${p.id === this._pipeline}>${p.name}</option>`,
+                    )}
+                  </select>`
+                : nothing}
+              <span class="grow"></span>
+              ${this._chat.length
+                ? html`<button type="button" class="flat" @click=${this._reset}>
+                    <ha-icon icon="mdi:refresh"></ha-icon>${t("new_chat")}
+                  </button>`
+                : nothing}
+            </div>`
+          : nothing}
+        <details class="muted small">
+          <summary>${t("chat_how")}</summary>
+          ${voice ? html`<p>${t("voice_hint")}</p>` : nothing}
+          <p>${t("chat_hint")}</p>
+        </details>
       </section>`;
   }
 
@@ -211,7 +280,7 @@ export class GustlAsk extends LitElement {
     return html`<div class="suggestion">
       <div class="name">${r.recipe}</div>
       <div class="small muted">
-        ${r.total_minutes ? t("minutes", { n: r.total_minutes }) + " · " : ""}${t("uses")}:
+        ${r.total_minutes ? formatMinutes(this.hass, r.total_minutes) + " · " : ""}${t("uses")}:
         ${r.uses.join(", ")}
       </div>
       ${this._missing(r.missing)}
@@ -224,7 +293,7 @@ export class GustlAsk extends LitElement {
         <button
           @click=${() =>
             this._do(async () => {
-              await call(this.hass, "set_meal", { date: isoDate(new Date()), slot, recipe_id: r.recipe_id });
+              await call(this.hass, "set_meal", { date: isoDate(today(this.hass)), slot, recipe_id: r.recipe_id });
               return t("planned", { n: 1 });
             })}
         >
@@ -255,7 +324,7 @@ export class GustlAsk extends LitElement {
       <div class="name">${idea.name}</div>
       ${idea.description ? html`<div class="small">${idea.description}</div>` : nothing}
       <div class="small muted">
-        ${idea.total_minutes ? t("minutes", { n: idea.total_minutes }) : ""}
+        ${idea.total_minutes ? formatMinutes(this.hass, idea.total_minutes) : ""}
         ${idea.uses.length ? html` · ${t("uses")}: ${idea.uses.join(", ")}` : nothing}
       </div>
       ${this._missing(idea.missing)}
@@ -338,10 +407,18 @@ export class GustlAsk extends LitElement {
     }
   };
 
-  private _ask = async (e: Event) => {
+  private _ask = (e: Event) => {
     e.preventDefault();
-    const text = this._question.trim();
-    if (!text) return;
+    this._send(this._question);
+  };
+
+  private _voice = () => {
+    startVoice(this, this.hass, this._pipeline);
+  };
+
+  private async _send(question: string): Promise<void> {
+    const text = question.trim();
+    if (!text || this._asking) return;
     this._chat = [...this._chat, { from: "user", text }];
     this._question = "";
     this._asking = true;
@@ -362,11 +439,20 @@ export class GustlAsk extends LitElement {
       const answer = result.response?.speech?.plain?.speech ?? "";
       this._chat = [...this._chat, { from: "assistant", text: answer || "…" }];
     } catch (err) {
-      this._error = errorText(err);
+      // Keep the question so it can be sent again with one tap.
+      this._chat = [...this._chat, { from: "assistant", text: errorText(err), error: true }];
+      if (!this._question) this._question = text;
     } finally {
       this._asking = false;
     }
-  };
+  }
+
+  protected updated(changed: PropertyValues): void {
+    if (changed.has("_chat") || changed.has("_asking")) {
+      const messages = this.renderRoot.querySelector<HTMLElement>(".messages");
+      if (messages) messages.scrollTop = messages.scrollHeight;
+    }
+  }
 
   private _reset = () => {
     this._chat = [];
@@ -390,7 +476,7 @@ export class GustlAsk extends LitElement {
         flex-wrap: nowrap;
       }
       select.agent {
-        max-width: 30%;
+        max-width: 60%;
         padding: 8px;
         border-radius: 8px;
         border: 1px solid var(--divider-color);
@@ -431,6 +517,87 @@ export class GustlAsk extends LitElement {
       .message.assistant {
         align-self: flex-start;
         background: var(--secondary-background-color);
+      }
+      .message.failed {
+        color: var(--error-color);
+      }
+      .empty {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--secondary-text-color);
+        padding: 4px 2px;
+      }
+      .empty ha-icon {
+        --mdc-icon-size: 28px;
+        flex: none;
+      }
+      .typing {
+        display: flex;
+        gap: 4px;
+        padding: 12px 14px;
+      }
+      .typing span {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--secondary-text-color);
+        animation: blink 1.2s infinite ease-in-out;
+      }
+      .typing span:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .typing span:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+      @keyframes blink {
+        0%,
+        80%,
+        100% {
+          opacity: 0.25;
+        }
+        40% {
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .typing span {
+          animation: none;
+          opacity: 0.6;
+        }
+      }
+      .prompts {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      .prompt {
+        white-space: nowrap;
+        flex: none;
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+      }
+      details summary {
+        cursor: pointer;
+        padding: 4px 0;
+      }
+      details p {
+        margin: 6px 0;
+      }
+      @media (max-width: 600px) {
+        .label {
+          display: none;
+        }
+        .prompts {
+          flex-wrap: wrap;
+        }
+        .prompt {
+          white-space: normal;
+          flex: 1 1 auto;
+          text-align: left;
+        }
       }
       .wrap {
         flex-wrap: wrap;

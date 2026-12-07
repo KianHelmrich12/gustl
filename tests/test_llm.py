@@ -8,6 +8,7 @@ from pytest_homeassistant.common import MockConfigEntry, MockUser
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.gustl.const import DOMAIN, ConfKey
+from custom_components.gustl.llm import build_prompt
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import llm
 from homeassistant.setup import async_setup_component
@@ -69,6 +70,10 @@ async def test_tools_registered(
     } <= names
     assert all(t.integration == DOMAIN for t in api.tools if t.name.startswith("gustl"))
     assert "Today is Monday, 2026-12-07." in api.api_prompt
+    assert "Tomorrow is 2026-12-08." in api.api_prompt
+    assert "Friday 2026-12-11" in api.api_prompt
+    assert "without markdown" in api.api_prompt
+    assert {"gustl__get_shopping_list", "gustl__missing_ingredients"} <= names
 
     # Not offered to the Home Assistant API.
     other = await llm.async_get_api(
@@ -271,7 +276,7 @@ async def test_cooking_tool(
     result = await _tool(api, "cooking", action="previous")
     assert result.data["step"] == 2
     result = await _tool(api, "cooking", action="finish")
-    assert result.data == {"finished": True}
+    assert result.data == {"finished": True, "cooked": True}
 
 
 async def test_create_recipe(
@@ -328,3 +333,130 @@ async def test_import_recipe_tool(
     assert result.data["created"] is True
     failed = await _tool(api, "import_recipe", url="keine url")
     assert failed.error
+
+
+def test_prompt_dates_and_slots(init_integration: MockConfigEntry) -> None:
+    """Relative days are spelled out from today; only enabled slots are named."""
+    prompt = build_prompt(init_integration.runtime_data, date(2026, 12, 11))
+    assert "Today is Friday, 2026-12-11. Tomorrow is 2026-12-12." in prompt
+    # The next six days, so every weekday name has exactly one date.
+    assert (
+        "Next days: Saturday 2026-12-12; Sunday 2026-12-13; Monday 2026-12-14; "
+        "Tuesday 2026-12-15; Wednesday 2026-12-16; Thursday 2026-12-17."
+    ) in prompt
+    slots = ", ".join(s.value for s in init_integration.runtime_data.settings.slots)
+    assert f"Meals of the day in the plan: {slots}." in prompt
+
+
+async def test_meal_plan_for_one_slot(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """'What is for dinner on Friday?' asks for one day and one slot."""
+    api = await _api(hass)
+    await _tool(api, "set_meal", date="2026-12-11", slot="lunch", title="Suppe")
+    await _tool(api, "set_meal", date="2026-12-11", slot="dinner", title="Pizza")
+    result = await _tool(
+        api,
+        "get_meal_plan",
+        start_date="2026-12-11",
+        end_date="2026-12-11",
+        slot="dinner",
+    )
+    assert result.data["meals"] == [
+        {
+            "date": "2026-12-11",
+            "weekday": "Friday",
+            "slot": "dinner",
+            "title": "Pizza",
+            "leftovers": False,
+            "status": "planned",
+        }
+    ]
+    result = await _tool(api, "get_meal_plan", slot="snack")
+    assert result.error
+
+
+async def test_missing_ingredients_and_shopping_list(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """'What do I need for lasagne?', then put it on the list."""
+    await _recipe(
+        hass,
+        "Lasagne",
+        [
+            "500 g Hackfleisch",
+            "250 g Lasagneplatten",
+            "1 Zwiebel",
+            "Salz",
+            "Basilikum (optional)",
+        ],
+        servings=4,
+    )
+    data = init_integration.runtime_data
+    api = await _api(hass)
+    assert (await _tool(api, "get_shopping_list")).data == {"count": 0, "items": []}
+
+    result = await _tool(api, "missing_ingredients", recipe="lasagne")
+    assert result.data["pantry_empty"] is True
+    assert result.data["already_on_shopping_list"] == []
+    assert len(result.data["missing"]) == 3
+
+    await _tool(api, "add_to_pantry", items=["Zwiebeln"])
+    await _tool(api, "add_to_shopping_list", items=["Hackfleisch"])
+    result = await _tool(api, "missing_ingredients", recipe="Lasagne", servings=2)
+    assert result.data == {
+        "recipe": "Lasagne",
+        "servings": 2,
+        "missing": ["125 g Lasagneplatten"],
+        "already_on_shopping_list": ["250 g Hackfleisch"],
+        "pantry_empty": False,
+    }
+    assert (await _tool(api, "missing_ingredients", recipe="Quiche")).error
+
+    # Only what is neither at home nor on the list is added, with its source.
+    result = await _tool(
+        api, "add_to_shopping_list", recipe="Lasagne", servings=2, items=["Brot"]
+    )
+    assert result.data == {
+        "added": ["Brot", "125 g Lasagneplatten"],
+        "recipe": "Lasagne",
+        "already_on_list": ["250 g Hackfleisch"],
+    }
+    assert data.shopping.items[-1].sources == ["Lasagne"]
+    result = await _tool(api, "get_shopping_list")
+    assert result.data == {
+        "count": 3,
+        "items": ["Hackfleisch", "Brot", "125 g Lasagneplatten"],
+    }
+    result = await _tool(api, "add_to_shopping_list", recipe="Lasagne", servings=2)
+    assert result.data["added"] == []
+
+    assert (await _tool(api, "add_to_shopping_list")).error
+    result = await _tool(api, "add_to_shopping_list", recipe="Quiche")
+    assert result.error
+    assert result.data["error"] == "Recipe not found"
+
+
+async def test_cooking_voice_flow(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """'Next step' at the end says so; cancel does not mark the dish cooked."""
+    await _recipe(hass, "Toast", ["2 Scheiben Brot"], steps=["Toasten.", "Essen."])
+    data = init_integration.runtime_data
+    api = await _api(hass)
+    result = await _tool(api, "cooking", action="start", recipe="Toast")
+    assert result.data["last_step"] is False
+    result = await _tool(api, "cooking", action="previous")
+    assert result.data["no_more_steps"] is True
+    result = await _tool(api, "cooking", action="next")
+    assert result.data["last_step"] is True
+    assert "no_more_steps" not in result.data
+    result = await _tool(api, "cooking", action="next")
+    assert result.data["no_more_steps"] is True
+    assert result.data["text"] == "Essen."
+
+    result = await _tool(api, "cooking", action="cancel")
+    assert result.data == {"finished": True, "cooked": False}
+    assert data.recipes.recipes[0].last_cooked_at is None
+    result = await _tool(api, "cooking", action="next")
+    assert result.error

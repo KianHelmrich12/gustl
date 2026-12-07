@@ -6,11 +6,13 @@ import {
   formatSeconds,
   getOverview,
   isoDate,
+  parseDate,
   remainingSeconds,
   subscribeChanges,
   subscribeTimers,
+  today,
 } from "./api";
-import { localize, weekday } from "./i18n";
+import { dayLabel, formatDuration, localize } from "./i18n";
 import { shared } from "./styles";
 import type { HomeAssistant, Overview, Timer } from "./types";
 
@@ -37,6 +39,9 @@ abstract class GustlCardBase extends LitElement {
 
   private _unsubscribe?: Promise<() => Promise<void>>;
   private _reloadHandle?: number;
+  private _dayCheck?: number;
+  /** The day the data was loaded for, "YYYY-MM-DD" in the Home Assistant time zone. */
+  protected _loadedFor?: string;
 
   setConfig(config: CardConfig): void {
     if (!config) throw new Error("Invalid configuration");
@@ -50,10 +55,15 @@ abstract class GustlCardBase extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     if (this.hass && !this._unsubscribe) this._subscribe();
+    // Reload after midnight, so a wall tablet does not show yesterday as "today".
+    this._dayCheck = window.setInterval(() => {
+      if (this.hass && this._loadedFor && isoDate(today(this.hass)) !== this._loadedFor) this.load();
+    }, 60_000);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.clearInterval(this._dayCheck);
     this._unsubscribe?.then((unsub) => unsub()).catch(() => undefined);
     this._unsubscribe = undefined;
   }
@@ -75,9 +85,9 @@ abstract class GustlCardBase extends LitElement {
 
   protected async load(): Promise<void> {
     try {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      this._data = await getOverview(this.hass, isoDate(today), this.days);
+      const day = isoDate(today(this.hass));
+      this._data = await getOverview(this.hass, day, this.days);
+      this._loadedFor = day;
       this._error = undefined;
     } catch (err) {
       this._error = errorText(err);
@@ -112,6 +122,9 @@ abstract class GustlCardBase extends LitElement {
       }
       .day-title {
         font-weight: 500;
+      }
+      .day.today .day-title {
+        color: var(--primary-color);
       }
       .meal {
         display: flex;
@@ -160,18 +173,19 @@ export class GustlMealPlanCard extends GustlCardBase {
     if (!this._config) return nothing;
     const t = localize(this.hass);
     const data = this._data;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Days of the loaded data, so titles and meals always match.
+    const first = this._data ? parseDate(this._data.start_date) : today(this.hass);
+    const todayKey = isoDate(today(this.hass));
     return html`<ha-card>
       <div class="header">${this._config.title ?? t("week")}</div>
       ${this._error ? html`<div class="error">${this._error}</div>` : nothing}
       ${data
         ? Array.from({ length: this.days }, (_, i) => {
-            const day = addDays(today, i);
+            const day = addDays(first, i);
             const key = isoDate(day);
             const meals = data.meals.filter((m) => m.day === key);
-            return html`<div class="day">
-              <div class="day-title">${weekday(this.hass, day)}</div>
+            return html`<div class="day ${key === todayKey ? "today" : ""}">
+              <div class="day-title">${dayLabel(this.hass, day, parseDate(todayKey))}</div>
               <div>
                 ${meals.length
                   ? meals.map(
@@ -285,12 +299,20 @@ export class GustlCookingCard extends GustlCardBase {
         </div>`,
       )}
       <div class="row">
-        <button ?disabled=${state.step <= 1} @click=${() => this._do("cooking_step", { action: "previous" })}>
+        <button
+          title=${t("previous")}
+          aria-label=${t("previous")}
+          ?disabled=${state.step <= 1}
+          @click=${() => this._do("cooking_step", { action: "previous" })}
+        >
           <ha-icon icon="mdi:chevron-left"></ha-icon>
         </button>
         ${step.duration_s
-          ? html`<button @click=${() => this._do("start_cooking_timer", {})}>
-              <ha-icon icon="mdi:timer-play-outline"></ha-icon>${formatSeconds(step.duration_s)}
+          ? html`<button
+              aria-label=${t("start_timer", { time: formatDuration(this.hass, step.duration_s) })}
+              @click=${() => this._do("start_cooking_timer", {})}
+            >
+              <ha-icon icon="mdi:timer-play-outline"></ha-icon>${formatDuration(this.hass, step.duration_s)}
             </button>`
           : nothing}
         <span class="grow"></span>

@@ -27,6 +27,17 @@ export const shared = css`
     background: none;
     padding: 4px 8px;
   }
+  button.icon {
+    justify-content: center;
+    padding: 6px;
+    min-width: 40px;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
   button:disabled {
     opacity: 0.5;
     cursor: default;
@@ -77,5 +88,18 @@ export const shared = css`
   }
   ha-icon {
     --mdc-icon-size: 20px;
+  }
+  /* Touch screens: every control at least 44 px, the size a finger can hit. */
+  @media (pointer: coarse) {
+    button,
+    input:not([type="checkbox"]),
+    select {
+      min-height: 44px;
+    }
+    button.flat,
+    button.icon {
+      min-width: 44px;
+      justify-content: center;
+    }
   }
 `;
