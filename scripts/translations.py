@@ -624,6 +624,106 @@ ai_data = {
 }
 
 
+slot_field = (
+    T("Mahlzeit", "Meal"),
+    T("Nur für diese Mahlzeit des Tages.", "Only for this meal of the day."),
+)
+
+triggers = {
+    "cooking_started": (
+        T("Kochen gestartet", "Cooking started"),
+        T(
+            "Löst aus, wenn der Kochmodus mit einem Rezept startet.",
+            "Triggers when cooking mode starts with a recipe.",
+        ),
+        {},
+    ),
+    "cooking_step": (
+        T("Kochschritt gewechselt", "Cooking step changed"),
+        T(
+            "Löst bei jedem Schritt im Kochmodus aus, auch beim ersten. Enthält Text, Dauer und Temperatur des Schritts.",
+            "Triggers at every step of cooking mode, including the first. Includes the text, time and temperature of the step.",
+        ),
+        {},
+    ),
+    "cooking_finished": (
+        T("Kochen beendet", "Cooking finished"),
+        T(
+            "Löst aus, wenn der Kochmodus endet.",
+            "Triggers when cooking mode ends.",
+        ),
+        {
+            "result": (
+                T("Ergebnis", "Result"),
+                T(
+                    "Nur wenn fertig gekocht oder nur wenn abgebrochen.",
+                    "Only when cooked or only when cancelled.",
+                ),
+            )
+        },
+    ),
+    "meal_starts_soon": (
+        T("Mahlzeit beginnt bald", "Meal starts soon"),
+        T(
+            "Löst die gewählte Zeit vor einer geplanten Mahlzeit aus, z. B. zum Auftauen oder Vorheizen.",
+            "Triggers the chosen time before a planned meal, e.g. to thaw or preheat.",
+        ),
+        {
+            "slot": slot_field,
+            "minutes": (
+                T("Vorlauf", "Lead time"),
+                T(
+                    "Wie viele Minuten vor der Mahlzeit.",
+                    "How many minutes before the meal.",
+                ),
+            ),
+        },
+    ),
+    "pantry_item_expiring": (
+        T("Vorrat läuft ab", "Pantry item expiring"),
+        T(
+            "Löst einmal am Tag für jeden Vorratseintrag aus, dessen Mindesthaltbarkeit in der gewählten Zahl von Tagen endet.",
+            "Triggers once a day for every pantry item whose best-before date is the chosen number of days away.",
+        ),
+        {
+            "days": (
+                T("Tage vorher", "Days before"),
+                T(
+                    "0 = am Tag des Ablaufs.",
+                    "0 = on the day it expires.",
+                ),
+            ),
+            "time": (
+                T("Uhrzeit", "Time"),
+                T("Wann am Tag geprüft wird.", "When during the day to check."),
+            ),
+        },
+    ),
+}
+
+conditions = {
+    "is_cooking": (
+        T("Kochmodus aktiv", "Cooking mode active"),
+        T(
+            "Prüft, ob gerade im Kochmodus gekocht wird.",
+            "Tests if cooking mode is active.",
+        ),
+        {},
+    ),
+    "meal_planned": (
+        T("Mahlzeit geplant", "Meal planned"),
+        T(
+            "Prüft, ob heute oder morgen eine Mahlzeit geplant und noch nicht gekocht ist.",
+            "Tests if a meal is planned today or tomorrow and not cooked yet.",
+        ),
+        {
+            "day": (T("Tag", "Day"), T("Heute oder morgen.", "Today or tomorrow.")),
+            "slot": slot_field,
+        },
+    ),
+}
+
+
 def build(lang):
     pick = lambda t: t[lang]
 
@@ -713,6 +813,27 @@ def build(lang):
                     "last": pick(T("Letzter", "Last")),
                 }
             },
+            "trigger_slot": {
+                "options": {
+                    "any": pick(T("Beliebige Mahlzeit", "Any meal")),
+                    "breakfast": pick(T("Frühstück", "Breakfast")),
+                    "lunch": pick(T("Mittagessen", "Lunch")),
+                    "dinner": pick(T("Abendessen", "Dinner")),
+                }
+            },
+            "cooking_result": {
+                "options": {
+                    "any": pick(T("Egal", "Any")),
+                    "cooked": pick(T("Gekocht", "Cooked")),
+                    "cancelled": pick(T("Abgebrochen", "Cancelled")),
+                }
+            },
+            "condition_day": {
+                "options": {
+                    "today": pick(T("Heute", "Today")),
+                    "tomorrow": pick(T("Morgen", "Tomorrow")),
+                }
+            },
             "slot": {
                 "options": {
                     "breakfast": pick(T("Frühstück", "Breakfast")),
@@ -752,6 +873,40 @@ def build(lang):
                 },
             }
             for name, (n, d, flds) in services.items()
+        },
+        "triggers": {
+            name: {
+                "name": pick(n),
+                "description": pick(d),
+                **(
+                    {
+                        "fields": {
+                            f: {"name": pick(v[0]), "description": pick(v[1])}
+                            for f, v in flds.items()
+                        }
+                    }
+                    if flds
+                    else {}
+                ),
+            }
+            for name, (n, d, flds) in triggers.items()
+        },
+        "conditions": {
+            name: {
+                "name": pick(n),
+                "description": pick(d),
+                **(
+                    {
+                        "fields": {
+                            f: {"name": pick(v[0]), "description": pick(v[1])}
+                            for f, v in flds.items()
+                        }
+                    }
+                    if flds
+                    else {}
+                ),
+            }
+            for name, (n, d, flds) in conditions.items()
         },
         "exceptions": {k: {"message": pick(v)} for k, v in exceptions.items()},
         "issues": {

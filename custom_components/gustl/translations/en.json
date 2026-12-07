@@ -124,6 +124,27 @@
         "last": "Last"
       }
     },
+    "trigger_slot": {
+      "options": {
+        "any": "Any meal",
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner"
+      }
+    },
+    "cooking_result": {
+      "options": {
+        "any": "Any",
+        "cooked": "Cooked",
+        "cancelled": "Cancelled"
+      }
+    },
+    "condition_day": {
+      "options": {
+        "today": "Today",
+        "tomorrow": "Tomorrow"
+      }
+    },
     "slot": {
       "options": {
         "breakfast": "Breakfast",
@@ -511,6 +532,74 @@
         "end_date": {
           "name": "End date",
           "description": "Last day. Default: six days after the start."
+        }
+      }
+    }
+  },
+  "triggers": {
+    "cooking_started": {
+      "name": "Cooking started",
+      "description": "Triggers when cooking mode starts with a recipe."
+    },
+    "cooking_step": {
+      "name": "Cooking step changed",
+      "description": "Triggers at every step of cooking mode, including the first. Includes the text, time and temperature of the step."
+    },
+    "cooking_finished": {
+      "name": "Cooking finished",
+      "description": "Triggers when cooking mode ends.",
+      "fields": {
+        "result": {
+          "name": "Result",
+          "description": "Only when cooked or only when cancelled."
+        }
+      }
+    },
+    "meal_starts_soon": {
+      "name": "Meal starts soon",
+      "description": "Triggers the chosen time before a planned meal, e.g. to thaw or preheat.",
+      "fields": {
+        "slot": {
+          "name": "Meal",
+          "description": "Only for this meal of the day."
+        },
+        "minutes": {
+          "name": "Lead time",
+          "description": "How many minutes before the meal."
+        }
+      }
+    },
+    "pantry_item_expiring": {
+      "name": "Pantry item expiring",
+      "description": "Triggers once a day for every pantry item whose best-before date is the chosen number of days away.",
+      "fields": {
+        "days": {
+          "name": "Days before",
+          "description": "0 = on the day it expires."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When during the day to check."
+        }
+      }
+    }
+  },
+  "conditions": {
+    "is_cooking": {
+      "name": "Cooking mode active",
+      "description": "Tests if cooking mode is active."
+    },
+    "meal_planned": {
+      "name": "Meal planned",
+      "description": "Tests if a meal is planned today or tomorrow and not cooked yet.",
+      "fields": {
+        "day": {
+          "name": "Day",
+          "description": "Today or tomorrow."
+        },
+        "slot": {
+          "name": "Meal",
+          "description": "Only for this meal of the day."
         }
       }
     }

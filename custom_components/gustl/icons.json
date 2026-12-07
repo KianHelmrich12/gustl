@@ -80,5 +80,30 @@
     "finish_cooking": {
       "service": "mdi:check-circle-outline"
     }
+  },
+  "triggers": {
+    "cooking_started": {
+      "trigger": "mdi:chef-hat"
+    },
+    "cooking_step": {
+      "trigger": "mdi:format-list-numbered"
+    },
+    "cooking_finished": {
+      "trigger": "mdi:silverware-fork-knife"
+    },
+    "meal_starts_soon": {
+      "trigger": "mdi:clock-alert-outline"
+    },
+    "pantry_item_expiring": {
+      "trigger": "mdi:calendar-alert"
+    }
+  },
+  "conditions": {
+    "is_cooking": {
+      "condition": "mdi:pot-steam"
+    },
+    "meal_planned": {
+      "condition": "mdi:calendar-check"
+    }
   }
 }

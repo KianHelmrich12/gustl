@@ -10,3 +10,6 @@ htmlcov/
 node_modules/
 config/*
 !config/configuration.yaml
+
+# Created by automation tests
+tests/testing_config/

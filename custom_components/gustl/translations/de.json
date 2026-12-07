@@ -124,6 +124,27 @@
         "last": "Letzter"
       }
     },
+    "trigger_slot": {
+      "options": {
+        "any": "Beliebige Mahlzeit",
+        "breakfast": "Frühstück",
+        "lunch": "Mittagessen",
+        "dinner": "Abendessen"
+      }
+    },
+    "cooking_result": {
+      "options": {
+        "any": "Egal",
+        "cooked": "Gekocht",
+        "cancelled": "Abgebrochen"
+      }
+    },
+    "condition_day": {
+      "options": {
+        "today": "Heute",
+        "tomorrow": "Morgen"
+      }
+    },
     "slot": {
       "options": {
         "breakfast": "Frühstück",
@@ -511,6 +532,74 @@
         "end_date": {
           "name": "Enddatum",
           "description": "Letzter Tag. Standard: sechs Tage nach dem Start."
+        }
+      }
+    }
+  },
+  "triggers": {
+    "cooking_started": {
+      "name": "Kochen gestartet",
+      "description": "Löst aus, wenn der Kochmodus mit einem Rezept startet."
+    },
+    "cooking_step": {
+      "name": "Kochschritt gewechselt",
+      "description": "Löst bei jedem Schritt im Kochmodus aus, auch beim ersten. Enthält Text, Dauer und Temperatur des Schritts."
+    },
+    "cooking_finished": {
+      "name": "Kochen beendet",
+      "description": "Löst aus, wenn der Kochmodus endet.",
+      "fields": {
+        "result": {
+          "name": "Ergebnis",
+          "description": "Nur wenn fertig gekocht oder nur wenn abgebrochen."
+        }
+      }
+    },
+    "meal_starts_soon": {
+      "name": "Mahlzeit beginnt bald",
+      "description": "Löst die gewählte Zeit vor einer geplanten Mahlzeit aus, z. B. zum Auftauen oder Vorheizen.",
+      "fields": {
+        "slot": {
+          "name": "Mahlzeit",
+          "description": "Nur für diese Mahlzeit des Tages."
+        },
+        "minutes": {
+          "name": "Vorlauf",
+          "description": "Wie viele Minuten vor der Mahlzeit."
+        }
+      }
+    },
+    "pantry_item_expiring": {
+      "name": "Vorrat läuft ab",
+      "description": "Löst einmal am Tag für jeden Vorratseintrag aus, dessen Mindesthaltbarkeit in der gewählten Zahl von Tagen endet.",
+      "fields": {
+        "days": {
+          "name": "Tage vorher",
+          "description": "0 = am Tag des Ablaufs."
+        },
+        "time": {
+          "name": "Uhrzeit",
+          "description": "Wann am Tag geprüft wird."
+        }
+      }
+    }
+  },
+  "conditions": {
+    "is_cooking": {
+      "name": "Kochmodus aktiv",
+      "description": "Prüft, ob gerade im Kochmodus gekocht wird."
+    },
+    "meal_planned": {
+      "name": "Mahlzeit geplant",
+      "description": "Prüft, ob heute oder morgen eine Mahlzeit geplant und noch nicht gekocht ist.",
+      "fields": {
+        "day": {
+          "name": "Tag",
+          "description": "Heute oder morgen."
+        },
+        "slot": {
+          "name": "Mahlzeit",
+          "description": "Nur für diese Mahlzeit des Tages."
         }
       }
     }
