@@ -6,6 +6,7 @@ behavior are the same as in automations.
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 import difflib
 from typing import Any, cast, override
 
@@ -21,9 +22,11 @@ from homeassistant.util.json import JsonObjectType
 from .const import DOMAIN, Slot
 from .data import GustlConfigEntry, GustlData
 from .models import Recipe
+from .recipes.ingredients import format_ingredient
+from .recipes.scaling import scale_ingredients
 from .services import GustlService
-from .shopping import manual_item
-from .suggest import available_foods, suggest_recipes
+from .shopping import STAPLES, manual_item
+from .suggest import available_foods, missing_foods, same_food, suggest_recipes
 
 _READ_ONLY = llm.ToolAnnotations(
     read_only=True, destructive=False, idempotent=True, open_world=False
@@ -33,6 +36,17 @@ _WRITE = llm.ToolAnnotations(
 )
 _SLOTS = [s.value for s in Slot]
 _STR_LIST = probatio.All(cv.ensure_list, [cv.string])
+_SERVINGS = probatio.All(probatio.Coerce(float), probatio.Range(min=0.25, max=100))
+# English names, independent of the system locale.
+_WEEKDAYS = (
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+)
 
 
 def _loaded_entry(hass: HomeAssistant) -> GustlConfigEntry | None:
@@ -61,6 +75,33 @@ def resolve_recipe(data: GustlData, value: str) -> tuple[Recipe | None, list[str
             return names[close[0]], []
     suggestions = [r.name for r in contained[:5]] or [names[c].name for c in close]
     return None, suggestions
+
+
+def missing_for_recipe(
+    data: GustlData, recipe: Recipe, servings: float
+) -> tuple[list[str], list[str]]:
+    """Return the ingredients to buy for a recipe and those already on the list.
+
+    What is in the pantry, staples and optional ingredients are left out.
+    """
+    missing = set(missing_foods(recipe, available_foods(data, None)))
+    listed_keys = {i.food_key for i in data.shopping.open_items() if i.food_key}
+    to_buy: list[str] = []
+    on_list: list[str] = []
+    for line in scale_ingredients(recipe, servings):
+        if (
+            not line.food_key
+            or line.optional
+            or line.food_key in STAPLES
+            or line.food not in missing
+        ):
+            continue
+        text = format_ingredient(line, data.settings.language, with_note=False)
+        if any(same_food(line.food_key, key) for key in listed_keys):
+            on_list.append(text)
+        else:
+            to_buy.append(text)
+    return to_buy, on_list
 
 
 def _ok(data: dict[str, Any], *, error: bool = False) -> llm.ToolResult:
@@ -170,9 +211,7 @@ class GetRecipeTool(_GustlTool):
     parameters = probatio.Schema(
         {
             probatio.Required("recipe", description="Recipe name or id"): cv.string,
-            probatio.Optional("servings"): probatio.All(
-                probatio.Coerce(float), probatio.Range(min=0.25, max=100)
-            ),
+            probatio.Optional("servings"): _SERVINGS,
         }
     )
     annotations = _READ_ONLY
@@ -221,12 +260,15 @@ class GetMealPlanTool(_GustlTool):
     title = "Get meal plan"
     description = (
         "Get the planned meals between two dates (default: today and the next six "
-        "days)."
+        "days), e.g. for 'What is for dinner today?' or 'What do we eat on "
+        "Friday?'. For a single day give the same start_date and end_date; give "
+        "slot to ask for one meal only."
     )
     parameters = probatio.Schema(
         {
             probatio.Optional("start_date", description="YYYY-MM-DD"): cv.date,
             probatio.Optional("end_date", description="YYYY-MM-DD"): cv.date,
+            probatio.Optional("slot"): probatio.In(_SLOTS),
         }
     )
     annotations = _READ_ONLY
@@ -239,19 +281,21 @@ class GetMealPlanTool(_GustlTool):
         args: dict[str, Any],
         llm_context: llm.LLMContext,
     ) -> llm.ToolResult:
+        slot = args.pop("slot", None)
         response = await self._service(
             hass, GustlService.GET_MEAL_PLAN, args, llm_context
         )
         meals = [
             {
                 "date": meal["day"],
+                "weekday": _WEEKDAYS[cv.date(meal["day"]).weekday()],
                 "slot": meal["slot"],
                 "title": meal["title"],
                 "leftovers": bool(meal.get("leftovers_from")),
                 "status": meal["status"],
             }
             for meal in response.get("meals", [])
-            if isinstance(meal, dict)
+            if isinstance(meal, dict) and slot in (None, meal["slot"])
         ]
         return _ok({**response, "meals": meals})
 
@@ -273,9 +317,7 @@ class SetMealTool(_GustlTool):
             probatio.Optional("slot"): probatio.In(_SLOTS),
             probatio.Optional("recipe", description="Recipe name or id"): cv.string,
             probatio.Optional("title", description="Free text meal"): cv.string,
-            probatio.Optional("servings"): probatio.All(
-                probatio.Coerce(float), probatio.Range(min=0.25, max=100)
-            ),
+            probatio.Optional("servings"): _SERVINGS,
             probatio.Optional("leftovers", default=False): cv.boolean,
         }
     )
@@ -382,7 +424,8 @@ class SuggestMealTool(_GustlTool):
     description = (
         "Suggest recipes from the collection that use the given ingredients the "
         "user has at hand; without ingredients, what is in the Gustl pantry is "
-        "used. Returns the best matches with used and missing ingredients."
+        "used, e.g. for 'What can I cook today?'. Returns the best matches with "
+        "used and missing ingredients."
     )
     parameters = probatio.Schema(
         {
@@ -409,15 +452,22 @@ class SuggestMealTool(_GustlTool):
 
 
 class AddToShoppingListTool(_GustlTool):
-    """Add items to the shopping list."""
+    """Add items or the missing ingredients of a recipe to the shopping list."""
 
     name = f"{DOMAIN}__add_to_shopping_list"
     title = "Add to shopping list"
     description = (
         "Add items to the Gustl shopping list, one entry per item, with an amount "
-        'if known, e.g. "2 l Milch".'
+        'if known, e.g. "2 l Milch". Give recipe to add the ingredients of a '
+        "recipe that are not at home and not yet on the list."
     )
-    parameters = probatio.Schema({probatio.Required("items"): _STR_LIST})
+    parameters = probatio.Schema(
+        {
+            probatio.Optional("items"): _STR_LIST,
+            probatio.Optional("recipe", description="Recipe name or id"): cv.string,
+            probatio.Optional("servings"): _SERVINGS,
+        }
+    )
     annotations = _WRITE
 
     @override
@@ -428,13 +478,96 @@ class AddToShoppingListTool(_GustlTool):
         args: dict[str, Any],
         llm_context: llm.LLMContext,
     ) -> llm.ToolResult:
-        added = []
-        for text in args["items"]:
+        if "items" not in args and "recipe" not in args:
+            return _error("Give items or a recipe")
+        added: list[str] = []
+        result: dict[str, Any] = {}
+        for text in args.get("items", []):
             if text.strip():
                 item = manual_item(text)
                 data.shopping.async_add(item)
                 added.append(item.summary)
-        return _ok({"added": added})
+        if "recipe" in args:
+            recipe, suggestions = resolve_recipe(data, args["recipe"])
+            if recipe is None:
+                return _error("Recipe not found", similar=suggestions, added=added)
+            servings = args.get("servings") or data.settings.household_size
+            to_buy, on_list = missing_for_recipe(data, recipe, servings)
+            for text in to_buy:
+                item = manual_item(text)
+                item.sources = [recipe.name]
+                data.shopping.async_add(item)
+                added.append(item.summary)
+            result = {"recipe": recipe.name, "already_on_list": on_list}
+        return _ok({"added": added, **result})
+
+
+class GetShoppingListTool(_GustlTool):
+    """What is on the shopping list."""
+
+    name = f"{DOMAIN}__get_shopping_list"
+    title = "Get shopping list"
+    description = (
+        "List the open items of the Gustl shopping list, e.g. for 'What do I "
+        "need to buy?'."
+    )
+    parameters = probatio.Schema({})
+    annotations = _READ_ONLY
+
+    @override
+    async def _async_run(
+        self,
+        hass: HomeAssistant,
+        data: GustlData,
+        args: dict[str, Any],
+        llm_context: llm.LLMContext,
+    ) -> llm.ToolResult:
+        items = [item.summary for item in data.shopping.open_items()]
+        return _ok({"count": len(items), "items": items})
+
+
+class MissingIngredientsTool(_GustlTool):
+    """What is missing for a recipe."""
+
+    name = f"{DOMAIN}__missing_ingredients"
+    title = "Missing ingredients"
+    description = (
+        "Check which ingredients of a recipe are not in the Gustl pantry, e.g. "
+        "for 'What do I need for lasagne?'. Staples like salt are left out; "
+        "ingredients already on the shopping list are listed separately. Offer "
+        f"to add the missing ones with {DOMAIN}__add_to_shopping_list."
+    )
+    parameters = probatio.Schema(
+        {
+            probatio.Required("recipe", description="Recipe name or id"): cv.string,
+            probatio.Optional("servings"): _SERVINGS,
+        }
+    )
+    annotations = _READ_ONLY
+
+    @override
+    async def _async_run(
+        self,
+        hass: HomeAssistant,
+        data: GustlData,
+        args: dict[str, Any],
+        llm_context: llm.LLMContext,
+    ) -> llm.ToolResult:
+        recipe, suggestions = resolve_recipe(data, args["recipe"])
+        if recipe is None:
+            return _error("Recipe not found", similar=suggestions)
+        servings = args.get("servings") or data.settings.household_size
+        to_buy, on_list = missing_for_recipe(data, recipe, servings)
+        return _ok(
+            {
+                "recipe": recipe.name,
+                "servings": servings,
+                "missing": to_buy,
+                "already_on_shopping_list": on_list,
+                # Without a pantry Gustl cannot know what is at home.
+                "pantry_empty": not data.pantry.open_items(),
+            }
+        )
 
 
 class GetPantryTool(_GustlTool):
@@ -514,10 +647,13 @@ class CookingTool(_GustlTool):
     name = f"{DOMAIN}__cooking"
     title = "Cooking mode"
     description = (
-        "Guide the user through a recipe step by step. Actions: start (a recipe "
+        "Guide the user through a recipe step by step, e.g. 'Start cooking "
+        "lasagne', 'Next step', 'What was that again?'. Actions: start (a recipe "
         "by name, or the next planned meal), status (current step and "
         "ingredients), next, previous, repeat, goto (step number), timer (start "
-        "a timer for the current step), finish. Read the step text to the user."
+        "a timer for the current step), finish (the dish was cooked), cancel "
+        "(stop without marking it cooked). Read the step text to the user as it "
+        "is; on the last step, offer to finish."
     )
     parameters = probatio.Schema(
         {
@@ -531,12 +667,11 @@ class CookingTool(_GustlTool):
                     "goto",
                     "timer",
                     "finish",
+                    "cancel",
                 ]
             ),
             probatio.Optional("recipe", description="Recipe name or id"): cv.string,
-            probatio.Optional("servings"): probatio.All(
-                probatio.Coerce(float), probatio.Range(min=0.25, max=100)
-            ),
+            probatio.Optional("servings"): _SERVINGS,
             probatio.Optional("step"): probatio.All(
                 probatio.Coerce(int), probatio.Range(min=1)
             ),
@@ -554,6 +689,7 @@ class CookingTool(_GustlTool):
     ) -> llm.ToolResult:
         action = args["action"]
         context = llm_context.context
+        before = data.cooking.as_dict().get("step")
         if action == "start":
             service_data: dict[str, Any] = {}
             if "recipe" in args:
@@ -574,9 +710,9 @@ class CookingTool(_GustlTool):
             await data.cooking.async_goto(args["step"] - 1, context)
         elif action == "timer":
             await data.cooking.async_start_timer()
-        elif action == "finish":
-            await data.cooking.async_finish(context=context)
-            return _ok({"finished": True})
+        elif action in ("finish", "cancel"):
+            await data.cooking.async_finish(cooked=action == "finish", context=context)
+            return _ok({"finished": True, "cooked": action == "finish"})
         state = data.cooking.as_dict()
         if not state["active"]:
             return _error("Nothing is being cooked")
@@ -590,7 +726,11 @@ class CookingTool(_GustlTool):
             if step["duration_s"]
             else None,
             "oven_c": step["temperature_c"],
+            "last_step": state["step"] == state["total_steps"],
         }
+        if action in ("next", "previous") and state["step"] == before:
+            # Already at the first or last step: nothing to move to.
+            result["no_more_steps"] = True
         if action in ("start", "status"):
             result["servings"] = state["servings"]
             result["ingredients"] = state["ingredients"]
@@ -617,9 +757,7 @@ class CreateRecipeTool(_GustlTool):
                 "ingredients", description="One line per ingredient, e.g. 200 g Mehl"
             ): _STR_LIST,
             probatio.Optional("steps", default=list): _STR_LIST,
-            probatio.Optional("servings"): probatio.All(
-                probatio.Coerce(float), probatio.Range(min=0.25, max=100)
-            ),
+            probatio.Optional("servings"): _SERVINGS,
             probatio.Optional("total_minutes"): probatio.All(
                 probatio.Coerce(int), probatio.Range(min=1, max=24 * 60)
             ),
@@ -701,6 +839,8 @@ TOOLS: tuple[type[_GustlTool], ...] = (
     SetMealTool,
     PlanMealsTool,
     AddToShoppingListTool,
+    GetShoppingListTool,
+    MissingIngredientsTool,
     GetPantryTool,
     AddToPantryTool,
     CookingTool,
@@ -718,12 +858,47 @@ def async_get_tools(
         entry := _loaded_entry(hass)
     ) is None or not entry.runtime_data.settings.llm_tools:
         return None
-    now = dt_util.now()
-    prompt = (
-        "Gustl manages the household's recipes, meal plan and shopping list; use the "
-        f"{DOMAIN}__ tools for questions about meals, cooking and groceries. When "
-        "the user wants a dish saved or added as a recipe, create the recipe with "
-        f"{DOMAIN}__create_recipe (or {DOMAIN}__import_recipe for a link). "
-        f"Today is {now.strftime('%A')}, {now.date().isoformat()}."
-    )
+    prompt = build_prompt(entry.runtime_data, dt_util.now().date())
     return LLMTools(tools=[tool() for tool in TOOLS], prompt=prompt)
+
+
+def build_prompt(data: GustlData, today: date) -> str:
+    """Return the Gustl part of the system prompt.
+
+    The dates of the coming week are spelled out, so that the model does not
+    have to calculate "tomorrow" or "Friday" itself.
+    """
+    days = "; ".join(
+        f"{_WEEKDAYS[day.weekday()]} {day.isoformat()}"
+        for day in (today + timedelta(days=n) for n in range(1, 7))
+    )
+    slots = ", ".join(s.value for s in data.settings.slots)
+    return "\n".join(
+        (
+            (
+                "Gustl manages the household's recipes, meal plan, pantry and shopping "
+                f"list; use the {DOMAIN}__ tools for questions about meals, cooking "
+                "and groceries. When the user wants a dish saved or added as a recipe, "
+                f"create the recipe with {DOMAIN}__create_recipe (or "
+                f"{DOMAIN}__import_recipe for a link)."
+            ),
+            (
+                f"Today is {_WEEKDAYS[today.weekday()]}, {today.isoformat()}. "
+                f"Tomorrow is {(today + timedelta(days=1)).isoformat()}. Next days: "
+                f"{days}. A weekday name means the next such day from this list."
+            ),
+            (
+                f"Meals of the day in the plan: {slots}. Breakfast is Frühstück, "
+                "lunch is Mittagessen, dinner is Abendessen. 'What can I cook "
+                f"today?': look at today's plan with {DOMAIN}__get_meal_plan first; "
+                f"if nothing is planned, use {DOMAIN}__suggest_meal."
+            ),
+            (
+                "Answers are usually spoken: reply in one to three short sentences of "
+                "plain text, without markdown, lists, ids or links. Name at most three "
+                "dishes or items and say how many more there are. Say amounts and "
+                "dates the way people speak (e.g. 'Friday' instead of a date). In "
+                "cooking mode, read only the current step."
+            ),
+        )
+    )
