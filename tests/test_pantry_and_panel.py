@@ -212,6 +212,7 @@ async def test_websocket_api(
         "set_meal",
         {"date": "2026-12-08", "slot": "dinner", "recipe_id": recipe_id},
     )
+    await _call(hass, "add_to_shopping_list", {"items": ["2 l Milch"]})
     client = await hass_ws_client(hass)
 
     await client.send_json_auto_id({"type": "gustl/overview", "days": 3})
@@ -226,6 +227,11 @@ async def test_websocket_api(
     assert [r["name"] for r in result["recipes"]] == ["Dal"]
     assert [m["title"] for m in result["meals"]] == ["Dal"]
     assert result["cooking"] == {"active": False}
+    assert [(i["summary"], i["aisle"], i["done"]) for i in result["shopping"]] == [
+        ("2 l Milch", "dairy", False)
+    ]
+    assert result["aisles"][0] == "produce"
+    assert result["aisles"][-1] == "other"
 
     await client.send_json_auto_id(
         {"type": "gustl/recipe", "recipe_id": recipe_id, "servings": 4}

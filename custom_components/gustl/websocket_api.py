@@ -18,6 +18,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .data import GustlConfigEntry, GustlData
+from .models import ShoppingStatus
+from .recipes.aisles import DEFAULT_AISLE_ORDER
 from .services import plan_response, recipe_response
 from .storage import NotFoundError
 
@@ -75,6 +77,17 @@ def overview(
             for i in data.pantry.expiring(today, settings.expiry_days)
         ],
         "cooking": data.cooking.as_dict(),
+        "shopping": [
+            {
+                "uid": item.uid,
+                "summary": item.summary,
+                "aisle": item.aisle,
+                "done": item.status is ShoppingStatus.COMPLETED,
+                "sources": list(item.sources),
+            }
+            for item in data.shopping.items
+        ],
+        "aisles": [aisle.value for aisle in DEFAULT_AISLE_ORDER],
     }
 
 
