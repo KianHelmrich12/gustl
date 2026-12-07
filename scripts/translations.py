@@ -412,6 +412,29 @@ services = {
             ),
         },
     ),
+    "import_file": (
+        T("Rezepte aus Datei importieren", "Import recipes from a file"),
+        T(
+            "Importiert Rezepte aus einem Export von Mealie oder Tandoor oder aus schema.org-JSON (.zip oder .json).",
+            "Imports recipes from a Mealie or Tandoor export or from schema.org JSON (.zip or .json).",
+        ),
+        {
+            "path": (
+                T("Pfad", "Path"),
+                T(
+                    "Pfad zur Datei, relativ zum Konfigurationsordner (z. B. www/mealie.zip) oder absolut. Erlaubt sind www, die Medienordner und Ordner aus allowlist_external_dirs.",
+                    "Path of the file, relative to the configuration folder (e.g. www/mealie.zip) or absolute. Allowed are www, the media folders and folders in allowlist_external_dirs.",
+                ),
+            ),
+            "update_existing": (
+                T("Vorhandene aktualisieren", "Update existing"),
+                T(
+                    "Rezepte mit gleicher Quelle oder gleichem Namen überschreiben statt überspringen.",
+                    "Overwrite recipes with the same source or name instead of skipping them.",
+                ),
+            ),
+        },
+    ),
     "consume_pantry": (
         T("Vom Vorrat abbuchen", "Take from the pantry"),
         T(
@@ -459,6 +482,18 @@ exceptions = {
     "fetch_failed": T(
         "Die Seite {url} konnte nicht geladen werden: {error}",
         "Could not load {url}: {error}",
+    ),
+    "path_not_allowed": T(
+        "Auf {path} darf Home Assistant nicht zugreifen. Lege die Datei in den Ordner www oder media oder erlaube ihren Ordner mit allowlist_external_dirs.",
+        "Home Assistant may not access {path}. Put the file into the www or media folder or allow its folder with allowlist_external_dirs.",
+    ),
+    "import_file_failed": T(
+        "{path} konnte nicht gelesen werden: {error}",
+        "Could not read {path}: {error}",
+    ),
+    "no_recipes_in_file": T(
+        "In {path} wurden keine Rezepte gefunden.",
+        "No recipes were found in {path}.",
     ),
     "no_recipe_found": T(
         "Auf {url} wurde kein Rezept (schema.org/Recipe) gefunden.",

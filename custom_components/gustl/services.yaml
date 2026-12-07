@@ -343,3 +343,15 @@ consume_pantry:
       default: false
       selector:
         boolean:
+
+import_file:
+  fields:
+    path:
+      required: true
+      example: "www/gustl/mealie_export.zip"
+      selector:
+        text:
+    update_existing:
+      default: false
+      selector:
+        boolean:

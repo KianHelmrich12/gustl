@@ -523,6 +523,20 @@
         }
       }
     },
+    "import_file": {
+      "name": "Rezepte aus Datei importieren",
+      "description": "Importiert Rezepte aus einem Export von Mealie oder Tandoor oder aus schema.org-JSON (.zip oder .json).",
+      "fields": {
+        "path": {
+          "name": "Pfad",
+          "description": "Pfad zur Datei, relativ zum Konfigurationsordner (z. B. www/mealie.zip) oder absolut. Erlaubt sind www, die Medienordner und Ordner aus allowlist_external_dirs."
+        },
+        "update_existing": {
+          "name": "Vorhandene aktualisieren",
+          "description": "Rezepte mit gleicher Quelle oder gleichem Namen überschreiben statt überspringen."
+        }
+      }
+    },
     "consume_pantry": {
       "name": "Vom Vorrat abbuchen",
       "description": "Zieht die Zutaten eines Rezepts vom Vorrat ab. Nur Einträge mit Menge in passender Einheit werden verringert; was aufgebraucht ist, wird entfernt.",
@@ -642,6 +656,15 @@
     },
     "fetch_failed": {
       "message": "Die Seite {url} konnte nicht geladen werden: {error}"
+    },
+    "path_not_allowed": {
+      "message": "Auf {path} darf Home Assistant nicht zugreifen. Lege die Datei in den Ordner www oder media oder erlaube ihren Ordner mit allowlist_external_dirs."
+    },
+    "import_file_failed": {
+      "message": "{path} konnte nicht gelesen werden: {error}"
+    },
+    "no_recipes_in_file": {
+      "message": "In {path} wurden keine Rezepte gefunden."
     },
     "no_recipe_found": {
       "message": "Auf {url} wurde kein Rezept (schema.org/Recipe) gefunden."

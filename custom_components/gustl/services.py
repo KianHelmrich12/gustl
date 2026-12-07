@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from datetime import date, timedelta
 from enum import StrEnum
+from pathlib import Path
 from typing import Any
 
 import probatio
@@ -33,6 +34,7 @@ from .fetch import FetchError, async_fetch_page
 from .models import MealPlanEntry, Recipe, Source, new_id
 from .pantry import apply as apply_pantry, consume
 from .planning import async_plan, next_meal
+from .recipes.exports import ExportError, read_export
 from .recipes.ingredients import format_ingredient
 from .recipes.jsonld import (
     NoRecipeFoundError,
@@ -65,6 +67,7 @@ class GustlService(StrEnum):
     START_COOKING_TIMER = "start_cooking_timer"
     FINISH_COOKING = "finish_cooking"
     CONSUME_PANTRY = "consume_pantry"
+    IMPORT_FILE = "import_file"
 
 
 class Arg(StrEnum):
@@ -106,6 +109,7 @@ class Arg(StrEnum):
     ACTION = "action"
     STEP = "step"
     COOKED = "cooked"
+    PATH = "path"
 
 
 _POSITIVE = probatio.All(probatio.Coerce(float), probatio.Range(min=0.25, max=100))
@@ -234,6 +238,12 @@ SCHEMAS: dict[GustlService, probatio.Schema] = {
             probatio.Optional(Arg.STEP): probatio.All(
                 probatio.Coerce(int), probatio.Range(min=1)
             )
+        }
+    ),
+    GustlService.IMPORT_FILE: probatio.Schema(
+        {
+            probatio.Required(Arg.PATH): cv.string,
+            probatio.Optional(Arg.UPDATE_EXISTING, default=False): cv.boolean,
         }
     ),
     GustlService.CONSUME_PANTRY: probatio.Schema(
@@ -628,6 +638,64 @@ async def _start_cooking_timer(
     return {"timer_id": timer_id}
 
 
+async def _import_file(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    data = _entry(hass).runtime_data
+    raw: str = call.data[Arg.PATH]
+    path = Path(raw) if Path(raw).is_absolute() else Path(hass.config.path(raw))
+    if not hass.config.is_allowed_path(str(path)):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="path_not_allowed",
+            translation_placeholders={"path": raw},
+        )
+    try:
+        recipes = await hass.async_add_executor_job(read_export, path)
+    except (OSError, ExportError) as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="import_file_failed",
+            translation_placeholders={"path": raw, "error": str(err)},
+        ) from err
+    if not recipes:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="no_recipes_in_file",
+            translation_placeholders={"path": raw},
+        )
+    created: list[Recipe] = []
+    updated: list[Recipe] = []
+    skipped: list[Any] = []
+    for recipe in recipes:
+        existing = (
+            data.recipes.find_by_source_url(recipe.source.url)
+            if recipe.source.url
+            else None
+        ) or data.recipes.find_by_name(recipe.name)
+        if existing and not call.data[Arg.UPDATE_EXISTING]:
+            skipped.append(recipe.name)
+            continue
+        if existing:
+            recipe.id = existing.id
+            recipe.created_at = existing.created_at
+            recipe.rating = existing.rating
+            updated.append(recipe)
+        else:
+            created.append(recipe)
+        data.recipes.async_save(recipe)
+    LOGGER.debug(
+        "Imported %s: %d new, %d updated, %d skipped",
+        raw,
+        len(created),
+        len(updated),
+        len(skipped),
+    )
+    return {
+        "created": [r.to_summary() for r in created],
+        "updated": [r.to_summary() for r in updated],
+        "skipped": skipped,
+    }
+
+
 async def _consume_pantry(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
     data = _entry(hass).runtime_data
     recipe = _recipe(data, call.data[Arg.RECIPE_ID])
@@ -677,6 +745,7 @@ _HANDLERS: dict[
     ),
     GustlService.FINISH_COOKING: (_finish_cooking, SupportsResponse.NONE),
     GustlService.CONSUME_PANTRY: (_consume_pantry, SupportsResponse.OPTIONAL),
+    GustlService.IMPORT_FILE: (_import_file, SupportsResponse.OPTIONAL),
 }
 
 

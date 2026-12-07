@@ -82,6 +82,9 @@
     },
     "consume_pantry": {
       "service": "mdi:basket-minus-outline"
+    },
+    "import_file": {
+      "service": "mdi:file-import-outline"
     }
   },
   "triggers": {
