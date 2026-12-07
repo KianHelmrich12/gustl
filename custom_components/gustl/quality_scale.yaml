@@ -60,15 +60,15 @@ rules:
   discovery-update-info:
     status: exempt
     comment: Nothing to discover.
-  docs-data-update: todo
-  docs-examples: todo
-  docs-known-limitations: todo
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
   docs-supported-devices:
     status: exempt
     comment: Not a device integration.
-  docs-supported-functions: todo
-  docs-troubleshooting: todo
-  docs-use-cases: todo
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
   dynamic-devices:
     status: exempt
     comment: One fixed service device.
@@ -77,7 +77,7 @@ rules:
     comment: All entities are primary entities.
   entity-device-class:
     status: exempt
-    comment: Calendar and to-do entities have no device class.
+    comment: Calendar, to-do and timer list entities have no device class; the cooking mode sensor uses enum, the other sensors have no matching class.
   entity-disabled-by-default:
     status: exempt
     comment: All entities are primary.

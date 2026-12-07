@@ -37,6 +37,17 @@ Gustl speaks German and English.
 - **Sidebar panel** with week view, recipe book (import, create, scale) and cooking mode, plus
   two **dashboard cards**.
 
+## Use cases
+
+- **Plan the week on Sunday:** "Woche planen" in the panel (or `gustl.generate_plan` in an
+  automation), adjust a few meals, then generate the shopping list.
+- **Cook from a tablet in the kitchen:** start the meal from the week view; the cooking card on a
+  wall dashboard shows the step and timers, "Nächster Schritt" works by voice.
+- **Use up what you have:** keep the pantry up to date (checked-off shopping items move there);
+  planning prefers recipes with ingredients that expire soon, and Assist answers "Was kann ich
+  mit Zucchini und Feta kochen?".
+- **Collect recipes:** share a recipe link, paste text or take a photo of a cookbook page.
+
 ## Requirements
 
 - Home Assistant **2026.12** or newer.
@@ -230,6 +241,81 @@ actions:
     target:
       entity_id: light.kuche
 ```
+
+## Examples
+
+Send the shopping list to your phone on Saturday morning:
+
+```yaml
+triggers:
+  - trigger: time
+    at: "08:00:00"
+conditions:
+  - condition: time
+    weekday: sat
+actions:
+  - action: gustl.generate_shopping_list
+    response_variable: list
+  - action: notify.mobile_app_phone
+    data:
+      title: Einkaufsliste
+      message: "{{ list['items'] | map(attribute='summary') | join(', ') }}"
+```
+
+Remind the household at 17:00 what is for dinner:
+
+```yaml
+triggers:
+  - trigger: time
+    at: "17:00:00"
+conditions:
+  - condition: template
+    value_template: "{{ state_attr('sensor.gustl_next_meal', 'slot') == 'dinner' }}"
+actions:
+  - action: notify.family
+    data:
+      message: "Heute Abend: {{ states('sensor.gustl_next_meal') }}"
+```
+
+## How data is updated
+
+Gustl has no polling and no cloud connection. All data lives in Home Assistant and every change
+(panel, action, calendar, to-do list, Assist) updates the entities immediately. The next-meal
+sensor is also recalculated every 15 minutes and the expiring-soon sensor at midnight. Recipe
+pages are only fetched when you import them.
+
+## Known limitations
+
+- Only one Gustl instance (one household) per Home Assistant.
+- Kitchen timers are kept in memory and are lost on a restart; a running cooking session too.
+- Import without AI needs schema.org/Recipe data on the page; some sites block automated
+  requests.
+- Quantities are converted within metric units only (g/kg, ml/l); cups, spoons and pieces are
+  not converted into weights. The pantry is subtracted only for matching unit families.
+- Diet and exclusion checks are based on ingredient names; check imported recipes.
+- AI results depend on the AI provider you configured; Gustl checks plans and imports, but not
+  the taste.
+
+## Troubleshooting
+
+- **"No AI task entity available":** set up an integration that provides an AI task entity and choose
+  it as the preferred AI task entity in Home Assistant's settings, or in Gustl's options. Without AI, URL
+  import with schema.org data, rule-based planning and everything else still works.
+- **Import from a URL fails:** the page may block requests or have no recipe data; copy the
+  recipe text and import it as text.
+- **The panel shows an old version after an update:** reload the browser (the bundle is cached
+  by version, so a hard reload is rarely needed).
+- **The cards are not in the card picker:** open the Gustl panel once or reload the page; the
+  cards are loaded with the frontend.
+- **Debug logs:** add to `configuration.yaml`
+
+  ```yaml
+  logger:
+    logs:
+      custom_components.gustl: debug
+  ```
+
+  and download the diagnostics from **Settings → Devices & services → Gustl**.
 
 ## Data and privacy
 
