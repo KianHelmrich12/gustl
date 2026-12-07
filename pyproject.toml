@@ -1,0 +1,68 @@
+[project]
+name = "gustl"
+version = "0.1.0"
+description = "AI-assisted recipes, meal planning, shopping lists and cooking for Home Assistant"
+license = "MIT"
+requires-python = ">=3.14.2"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "homeassistant==2026.12.0",
+  "pytest-homeassistant==2026.12.0",
+  "pytest-cov==7.1.0",
+  "mypy==2.4.1",
+  "ruff==0.17.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# Let Home Assistant install its httpx alias before respx is imported.
+addopts = "-p no:respx"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["custom_components/gustl"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+extend-exclude = ["frontend", "config"]
+
+[tool.ruff.lint]
+select = [
+  "A", "ASYNC", "B", "BLE", "C4", "D", "DTZ", "E", "F", "FLY", "G", "I", "INP",
+  "ISC", "LOG", "N", "PERF", "PGH", "PIE", "PL", "PT", "PTH", "RET", "RSE",
+  "RUF", "S", "SIM", "SLF", "T20", "TC", "TID", "TRY", "UP", "W",
+]
+ignore = [
+  "D202", "D203", "D212", "E501", "PLR0911", "PLR0912", "PLR0913", "PLR2004",
+  "TRY003", "TC006",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "S101", "SLF001", "PLR2004", "INP001"]
+"scripts/**" = ["INP001", "T201"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components.gustl", "homeassistant"]
+combine-as-imports = true
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+explicit_package_bases = true
+files = ["custom_components/gustl"]
