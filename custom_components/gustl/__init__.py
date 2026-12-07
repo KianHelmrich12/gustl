@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers import config_validation as cv
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import (
+    config_validation as cv,
+    entity_registry as er,
+    issue_registry as ir,
+)
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
@@ -42,7 +47,38 @@ async def async_setup_entry(hass: HomeAssistant, entry: GustlConfigEntry) -> boo
         shopping=shopping,
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # AI integrations may load after Gustl, so check once HA has started.
+
+    @callback
+    def _check(hass: HomeAssistant) -> None:
+        async_check_ai_entity(hass, entry)
+
+    entry.async_on_unload(async_at_started(hass, _check))
     return True
+
+
+@callback
+def async_check_ai_entity(hass: HomeAssistant, entry: GustlConfigEntry) -> None:
+    """Raise a repair issue if the chosen AI Task entity is gone."""
+    entity_id = entry.runtime_data.settings.ai_task_entity
+    issue_id = f"ai_task_entity_missing_{entry.entry_id}"
+    if (
+        entity_id
+        and hass.states.get(entity_id) is None
+        and er.async_get(hass).async_get(entity_id) is None
+    ):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            config_entry_id=entry.entry_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="ai_task_entity_missing",
+            translation_placeholders={"entity_id": entity_id},
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: GustlConfigEntry) -> bool:
