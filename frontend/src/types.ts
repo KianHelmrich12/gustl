@@ -6,8 +6,18 @@ export interface HassEntity {
   attributes: Record<string, unknown>;
 }
 
+/** The bridge to the Home Assistant Companion app, if the frontend runs in it. */
+export interface ExternalMessaging {
+  config?: { hasAssist?: boolean };
+  fireMessage(message: { type: string; payload?: Record<string, unknown> }): void;
+}
+
 export interface HomeAssistant {
   language: string;
+  /** The user's language and formats; `language` alone is the UI language. */
+  locale?: { language: string };
+  auth?: { external?: ExternalMessaging };
+  config?: { components: string[]; time_zone?: string };
   states: Record<string, HassEntity>;
   connection: {
     subscribeMessage<T>(

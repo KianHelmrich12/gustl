@@ -13,9 +13,42 @@ export function addDays(date: Date, days: number): Date {
   return result;
 }
 
+/** Parse "YYYY-MM-DD" as a local date. `new Date("YYYY-MM-DD")` would be UTC midnight. */
 export function parseDate(value: string): Date {
   const [y, m, d] = value.split("-").map(Number);
   return new Date(y, m - 1, d);
+}
+
+/**
+ * Today at local midnight, counted in the Home Assistant time zone.
+ *
+ * The plan, the pantry, the sensors and Assist count days in that zone; a browser
+ * in another zone (travelling, a misconfigured tablet) must not shift "today".
+ */
+export function today(hass?: HomeAssistant, now: Date = new Date()): Date {
+  const zone = hass?.config?.time_zone;
+  if (zone) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: zone,
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+      }).formatToParts(now);
+      const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+      const result = new Date(part("year"), part("month") - 1, part("day"));
+      if (!Number.isNaN(result.getTime())) return result;
+    } catch {
+      // Unknown time zone: fall back to the browser's.
+    }
+  }
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+/** Whole days from `from` to `to`, both local dates; robust against DST changes. */
+export function daysBetween(from: Date, to: Date): number {
+  const utc = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((utc(to) - utc(from)) / 86_400_000);
 }
 
 export const getOverview = (hass: HomeAssistant, start: string, days = 7) =>
@@ -96,6 +129,7 @@ export function remainingSeconds(timer: Timer, now = Date.now()): number {
   return 0;
 }
 
+/** A running countdown as a clock: "4:05", "1:02:00". For fixed lengths use formatDuration. */
 export function formatSeconds(seconds: number): string {
   const s = Math.ceil(seconds);
   const h = Math.floor(s / 3600);
