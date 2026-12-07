@@ -146,6 +146,19 @@ Gustl adds a **Gustl** entry to the sidebar:
 - **Cooking:** the current step in large type, back/next, a timer button for steps with a
   time, running timers with pause and cancel, the ingredients for the chosen servings.
 
+Getting started and phones:
+
+- Empty tabs say what to do next and offer it as one tap: add or import a recipe, get ideas,
+  plan the week, or fill an empty shopping list from the meals of the next 7 days.
+- Today is marked in the week. Tapping "+" on a slot opens one field: type to search your
+  recipes, or keep the text as a free-text meal – Enter takes the only match or the text.
+- **What can I cook?** shows example questions you can tap ("What can I cook today?", "What is
+  missing for tomorrow?", …). The microphone button opens Home Assistant's own voice assistant:
+  the native Assist screen in the Companion app, otherwise the Assist dialog of the browser
+  once Home Assistant has loaded it (for example after using Assist on a dashboard).
+- On narrow screens the tabs show icon and label; on touch screens all buttons are at least
+  44 px. Icon buttons have labels for screen readers.
+
 | | |
 |---|---|
 | ![Recipe](docs/images/panel-recipe.png) | ![Cooking mode](docs/images/panel-cooking.png) |
