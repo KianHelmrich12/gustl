@@ -65,6 +65,77 @@ class _LdJsonCollector(HTMLParser):
             self.title = data.strip()
 
 
+class _TextCollector(HTMLParser):
+    """Collect the visible text of a page, without scripts and page chrome."""
+
+    _SKIP = frozenset(
+        {
+            "script",
+            "style",
+            "noscript",
+            "template",
+            "svg",
+            "nav",
+            "header",
+            "footer",
+            "aside",
+            "form",
+            "iframe",
+        }
+    )
+    _BLOCK = frozenset(
+        {
+            "p",
+            "div",
+            "li",
+            "br",
+            "tr",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6",
+            "section",
+            "article",
+            "ul",
+            "ol",
+        }
+    )
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in self._SKIP:
+            self._skip += 1
+        elif tag in self._BLOCK:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self._SKIP and self._skip:
+            self._skip -= 1
+        elif tag in self._BLOCK:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip:
+            self.parts.append(data)
+
+
+def page_text(html_text: str, *, max_chars: int = 20000) -> str:
+    """Return the readable text of a page, one block per line."""
+    collector = _TextCollector()
+    collector.feed(html_text)
+    lines = (
+        re.sub(r"[ \t\r\f\v]+", " ", line).strip()
+        for line in "".join(collector.parts).split("\n")
+    )
+    return "\n".join(line for line in lines if line)[:max_chars]
+
+
 def _loads_lenient(block: str) -> Any:
     text = block.strip()
     text = re.sub(r"^\s*(<!--|//\s*<!\[CDATA\[|<!\[CDATA\[)", "", text)
@@ -165,7 +236,8 @@ def _servings(value: Any) -> tuple[float | None, str | None]:
     return None, None
 
 
-def _make_step(text: str, group: str | None) -> Step:
+def make_step(text: str, group: str | None = None) -> Step:
+    """Return a step with the timer and temperature found in its text."""
     return Step(
         text=text,
         duration_s=extract_duration_seconds(text),
@@ -182,7 +254,7 @@ def _steps(value: Any, group: str | None = None) -> list[Step]:
         # One string with several paragraphs or numbered lines.
         parts = [p.strip() for p in re.split(r"\n+|(?<=\.)\s+(?=\d+\.\s)", value)]
         parts = [clean_text(p) for p in parts if clean_text(p)]
-        return [_make_step(p, group) for p in (parts or [text]) if p]
+        return [make_step(p, group) for p in (parts or [text]) if p]
     if isinstance(value, list):
         return [step for item in value for step in _steps(item, group)]
     if isinstance(value, dict):
@@ -190,11 +262,12 @@ def _steps(value: Any, group: str | None = None) -> list[Step]:
         if node_type == "HowToSection" or "itemListElement" in value:
             return _steps(value.get("itemListElement"), _first_text(value.get("name")))
         text = clean_text(value.get("text") or value.get("name") or "")
-        return [_make_step(text, group)] if text else []
+        return [make_step(text, group)] if text else []
     return []
 
 
-def _ingredients(value: Any) -> list[IngredientLine]:
+def ingredient_lines(value: Any) -> list[IngredientLine]:
+    """Parse ingredient lines; headings such as "Für den Teig:" become groups."""
     lines: list[IngredientLine] = []
     group: str | None = None
     if isinstance(value, str):
@@ -246,7 +319,7 @@ def recipe_from_node(node: dict[str, Any], *, url: str | None = None) -> Recipe:
         prep_minutes=parse_iso_duration(node.get("prepTime")),
         cook_minutes=parse_iso_duration(node.get("cookTime")),
         total_minutes=parse_iso_duration(node.get("totalTime")),
-        ingredients=_ingredients(
+        ingredients=ingredient_lines(
             node.get("recipeIngredient") or node.get("ingredients")
         ),
         steps=_steps(node.get("recipeInstructions")),

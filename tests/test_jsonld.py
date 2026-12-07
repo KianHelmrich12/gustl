@@ -6,7 +6,11 @@ from pathlib import Path
 import pytest
 
 from custom_components.gustl.models import ImportOrigin
-from custom_components.gustl.recipes.jsonld import NoRecipeFoundError, parse_recipe_html
+from custom_components.gustl.recipes.jsonld import (
+    NoRecipeFoundError,
+    page_text,
+    parse_recipe_html,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures" / "jsonld"
 
@@ -166,3 +170,16 @@ def test_edge_cases() -> None:
 
     with pytest.raises(NoRecipeFoundError):
         parse_recipe_html(_page({"@type": "Recipe", "description": "ohne Namen"}))
+
+
+def test_page_text() -> None:
+    html = (
+        "<html><head><title>Kuchen</title><style>p{}</style></head><body>"
+        "<nav>Menü</nav><h1>Apfelkuchen</h1><ul><li>200 g Mehl</li><li>2 Eier</li>"
+        "</ul><p>Alles   verr&uuml;hren.</p><script>var x</script>"
+        "<footer>Impressum</footer></body></html>"
+    )
+    assert (
+        page_text(html) == "Kuchen\nApfelkuchen\n200 g Mehl\n2 Eier\nAlles verrühren."
+    )
+    assert page_text(html, max_chars=6) == "Kuchen"
