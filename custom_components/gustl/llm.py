@@ -263,8 +263,9 @@ class SetMealTool(_GustlTool):
     title = "Set meal"
     description = (
         "Plan a meal for a day: a recipe from the collection (name or id) or a free "
-        "title. Replaces the meal in that slot. Set leftovers to eat leftovers of "
-        "an earlier meal with the same recipe."
+        "title. A free title does not create a recipe: to save a new dish, call "
+        f"{DOMAIN}__create_recipe first. Replaces the meal in that slot. Set "
+        "leftovers to eat leftovers of an earlier meal with the same recipe."
     )
     parameters = probatio.Schema(
         {
@@ -598,9 +599,103 @@ class CookingTool(_GustlTool):
         return _ok(result)
 
 
+class CreateRecipeTool(_GustlTool):
+    """Save a new recipe in the collection."""
+
+    name = f"{DOMAIN}__create_recipe"
+    title = "Create recipe"
+    description = (
+        "Save a new recipe in the household's recipe collection, e.g. when the user "
+        "asks to add, save or remember a dish. Give ingredient lines with quantity "
+        "and unit (e.g. '200 g Nudeln') and the steps. To plan it afterwards, call "
+        f"{DOMAIN}__set_meal with its name."
+    )
+    parameters = probatio.Schema(
+        {
+            probatio.Required("name"): cv.string,
+            probatio.Required(
+                "ingredients", description="One line per ingredient, e.g. 200 g Mehl"
+            ): _STR_LIST,
+            probatio.Optional("steps", default=list): _STR_LIST,
+            probatio.Optional("servings"): probatio.All(
+                probatio.Coerce(float), probatio.Range(min=0.25, max=100)
+            ),
+            probatio.Optional("total_minutes"): probatio.All(
+                probatio.Coerce(int), probatio.Range(min=1, max=24 * 60)
+            ),
+            probatio.Optional("description"): cv.string,
+            probatio.Optional("tags"): _STR_LIST,
+        }
+    )
+    annotations = _WRITE
+
+    @override
+    async def _async_run(
+        self,
+        hass: HomeAssistant,
+        data: GustlData,
+        args: dict[str, Any],
+        llm_context: llm.LLMContext,
+    ) -> llm.ToolResult:
+        name: str = args["name"].strip()
+        for recipe in data.recipes.recipes:
+            if recipe.name.casefold() == name.casefold():
+                return _ok(
+                    {"recipe": recipe.name, "recipe_id": recipe.id, "created": False}
+                )
+        response = await self._service(
+            hass, GustlService.CREATE_RECIPE, {**args, "name": name}, llm_context
+        )
+        recipe_data: dict[str, Any] = dict(response["recipe"])
+        return _ok(
+            {
+                "recipe": recipe_data["name"],
+                "recipe_id": recipe_data["id"],
+                "created": True,
+            }
+        )
+
+
+class ImportRecipeTool(_GustlTool):
+    """Import a recipe from a web page."""
+
+    name = f"{DOMAIN}__import_recipe"
+    title = "Import recipe"
+    description = (
+        "Save a recipe from a web page (URL) in the recipe collection. Use "
+        f"{DOMAIN}__create_recipe instead when there is no URL."
+    )
+    parameters = probatio.Schema({probatio.Required("url"): cv.url})
+    annotations = llm.ToolAnnotations(
+        read_only=False, destructive=False, idempotent=True, open_world=True
+    )
+
+    @override
+    async def _async_run(
+        self,
+        hass: HomeAssistant,
+        data: GustlData,
+        args: dict[str, Any],
+        llm_context: llm.LLMContext,
+    ) -> llm.ToolResult:
+        response = await self._service(
+            hass, GustlService.IMPORT_RECIPE, {"url": args["url"]}, llm_context
+        )
+        recipe_data: dict[str, Any] = dict(response["recipe"])
+        return _ok(
+            {
+                "recipe": recipe_data["name"],
+                "recipe_id": recipe_data["id"],
+                "created": bool(response.get("created")),
+            }
+        )
+
+
 TOOLS: tuple[type[_GustlTool], ...] = (
     SearchRecipesTool,
     GetRecipeTool,
+    CreateRecipeTool,
+    ImportRecipeTool,
     SuggestMealTool,
     GetMealPlanTool,
     SetMealTool,
@@ -626,7 +721,9 @@ def async_get_tools(
     now = dt_util.now()
     prompt = (
         "Gustl manages the household's recipes, meal plan and shopping list; use the "
-        f"{DOMAIN}__ tools for questions about meals, cooking and groceries. "
+        f"{DOMAIN}__ tools for questions about meals, cooking and groceries. When "
+        "the user wants a dish saved or added as a recipe, create the recipe with "
+        f"{DOMAIN}__create_recipe (or {DOMAIN}__import_recipe for a link). "
         f"Today is {now.strftime('%A')}, {now.date().isoformat()}."
     )
     return LLMTools(tools=[tool() for tool in TOOLS], prompt=prompt)

@@ -217,6 +217,7 @@ API get these tools:
 | Tool | Use |
 |---|---|
 | `gustl__search_recipes`, `gustl__get_recipe` | Find recipes; get one, scaled to other servings. Names may be inexact. |
+| `gustl__create_recipe`, `gustl__import_recipe` | Save a new recipe the assistant wrote down, or import one from a link. |
 | `gustl__suggest_meal` | Recipes for the ingredients you have, with what is missing. |
 | `gustl__get_meal_plan`, `gustl__set_meal`, `gustl__plan_meals` | Read and change the meal plan, plan the coming days. |
 | `gustl__add_to_shopping_list` | Put items on the Gustl shopping list. |
@@ -224,6 +225,7 @@ API get these tools:
 | `gustl__cooking` | Cooking mode by voice: start, status, next, previous, repeat, go to a step, timer, finish. |
 
 Example: "Was gibt es heute Abend?", "Was kann ich mit Zucchini und Feta kochen?",
+"Speichere ein Rezept für Nudeln mit Pesto und plane es für morgen",
 "Plane die nächste Woche, aber am Freitag Pizza.", "Wir kochen jetzt Linsen-Dal", "Nächster
 Schritt", "Stell den Timer".
 
