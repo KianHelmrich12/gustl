@@ -138,6 +138,24 @@ def test_mealie_recipe() -> None:
     assert recipe.notes == "Mit Koriander servieren."
 
 
+def test_mealie_text_times() -> None:
+    """Mealie keeps times as free text; they are read as minutes."""
+    [recipe] = recipes_from_json(
+        {
+            "name": "Gulasch",
+            "recipeIngredient": ["500 g Rindfleisch"],
+            "prepTime": "20 Minutes",
+            "cookTime": "1 Hour 30 Minutes",
+            "totalTime": "1 Stunde 50 Minuten",
+        }
+    )
+    assert (recipe.prep_minutes, recipe.cook_minutes, recipe.total_minutes) == (
+        20,
+        90,
+        110,
+    )
+
+
 def test_mealie_plain_strings() -> None:
     """Mealie also accepts plain strings for ingredients and steps."""
     [recipe] = recipes_from_json(

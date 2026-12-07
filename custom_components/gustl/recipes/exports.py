@@ -17,7 +17,7 @@ import zipfile
 from ..models import ImportOrigin, IngredientLine, Recipe, Source, Step
 from .ingredients import parse_ingredient
 from .jsonld import _is_recipe, _walk, make_step, recipe_from_node
-from .text import clean_text
+from .text import clean_text, parse_duration_minutes
 
 MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_JSON_BYTES = 5 * 1024 * 1024
@@ -128,9 +128,14 @@ def _mealie_steps(items: Any) -> list[Step]:
     return steps
 
 
-def _mealie_time(node: dict[str, Any], key: str) -> int | None:
-    seconds = _number(node.get(f"{key}Seconds"))
-    return round(seconds / 60) if seconds else None
+def _mealie_time(node: dict[str, Any], *keys: str) -> int | None:
+    """Return minutes of the first known time; Mealie keeps them as free text."""
+    for key in keys:
+        if seconds := _number(node.get(f"{key}Seconds")):
+            return round(seconds / 60) or None
+        if minutes := parse_duration_minutes(node.get(key)):
+            return minutes
+    return None
 
 
 def recipe_from_mealie(node: dict[str, Any]) -> Recipe:
@@ -155,7 +160,7 @@ def recipe_from_mealie(node: dict[str, Any]) -> Recipe:
         servings=servings or 4,
         yield_text=clean_text(node.get("recipeYield") or "") or None,
         prep_minutes=_mealie_time(node, "prepTime"),
-        cook_minutes=_mealie_time(node, "performTime"),
+        cook_minutes=_mealie_time(node, "performTime", "cookTime"),
         total_minutes=_mealie_time(node, "totalTime"),
         ingredients=_mealie_ingredients(node.get("recipeIngredient")),
         steps=_mealie_steps(node.get("recipeInstructions")),

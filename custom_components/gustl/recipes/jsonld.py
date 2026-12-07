@@ -14,7 +14,7 @@ from .text import (
     clean_text,
     extract_duration_seconds,
     extract_temperature_c,
-    parse_iso_duration,
+    parse_duration_minutes,
 )
 
 if TYPE_CHECKING:
@@ -316,9 +316,9 @@ def recipe_from_node(node: dict[str, Any], *, url: str | None = None) -> Recipe:
         description=clean_text(node.get("description")) or None,
         servings=servings or 4,
         yield_text=yield_text,
-        prep_minutes=parse_iso_duration(node.get("prepTime")),
-        cook_minutes=parse_iso_duration(node.get("cookTime")),
-        total_minutes=parse_iso_duration(node.get("totalTime")),
+        prep_minutes=parse_duration_minutes(node.get("prepTime")),
+        cook_minutes=parse_duration_minutes(node.get("cookTime")),
+        total_minutes=parse_duration_minutes(node.get("totalTime")),
         ingredients=ingredient_lines(
             node.get("recipeIngredient") or node.get("ingredients")
         ),

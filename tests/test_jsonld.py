@@ -172,6 +172,26 @@ def test_edge_cases() -> None:
         parse_recipe_html(_page({"@type": "Recipe", "description": "ohne Namen"}))
 
 
+def test_times_beyond_plain_iso() -> None:
+    """Long ISO forms and free-text times, as some sites publish them."""
+    recipe = parse_recipe_html(
+        _page(
+            {
+                "@type": "Recipe",
+                "name": "Schmorbraten",
+                "prepTime": "P0Y0M0DT0H20M0.000S",
+                "cookTime": "2 Stunden 30 Minuten",
+                "totalTime": "PT2H50M",
+            }
+        )
+    )
+    assert (recipe.prep_minutes, recipe.cook_minutes, recipe.total_minutes) == (
+        20,
+        150,
+        170,
+    )
+
+
 def test_page_text() -> None:
     html = (
         "<html><head><title>Kuchen</title><style>p{}</style></head><body>"
