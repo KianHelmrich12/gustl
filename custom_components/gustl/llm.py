@@ -21,10 +21,9 @@ from homeassistant.util.json import JsonObjectType
 from .const import DOMAIN, Slot
 from .data import GustlConfigEntry, GustlData
 from .models import Recipe
-from .recipes.diet import fits_diet, matches_any
-from .recipes.ingredients import food_key
 from .services import GustlService
 from .shopping import manual_item
+from .suggest import available_foods, suggest_recipes
 
 _READ_ONLY = llm.ToolAnnotations(
     read_only=True, destructive=False, idempotent=True, open_world=False
@@ -402,64 +401,10 @@ class SuggestMealTool(_GustlTool):
         args: dict[str, Any],
         llm_context: llm.LLMContext,
     ) -> llm.ToolResult:
-        if args.get("ingredients"):
-            wanted = {
-                key: name for name in args["ingredients"] if (key := food_key(name))
-            }
-        else:
-            wanted = {
-                item.food_key: item.summary
-                for item in data.pantry.open_items()
-                if item.food_key
-            }
+        wanted = available_foods(data, args.get("ingredients"))
         return _ok(
             {"suggestions": suggest_recipes(data, wanted, args.get("max_minutes"))}
         )
-
-
-def suggest_recipes(
-    data: GustlData, wanted: dict[str, str], max_minutes: int | None, limit: int = 5
-) -> list[dict[str, Any]]:
-    """Rank recipes by how many of the wanted foods (key → name) they use."""
-    if not wanted:
-        return []
-    settings = data.settings
-    ranked: list[tuple[float, Recipe, list[str], list[str]]] = []
-    for recipe in data.recipes.recipes:
-        if not fits_diet(recipe, settings.diet) or matches_any(
-            recipe, settings.exclusions
-        ):
-            continue
-        duration = recipe.duration_minutes
-        if max_minutes is not None and duration is not None and duration > max_minutes:
-            continue
-        keys = [line.food_key for line in recipe.ingredients if line.food_key]
-        used = [
-            name
-            for key, name in wanted.items()
-            if any(key in k or k in key for k in keys)
-        ]
-        if not used:
-            continue
-        missing = [
-            line.food
-            for line in recipe.ingredients
-            if line.food_key
-            and not any(w in line.food_key or line.food_key in w for w in wanted)
-        ]
-        score = len(used) / len(wanted) + len(used) / max(len(keys), 1)
-        ranked.append((score, recipe, used, missing))
-    ranked.sort(key=lambda item: (-item[0], len(item[3]), item[1].name))
-    return [
-        {
-            "recipe": recipe.name,
-            "recipe_id": recipe.id,
-            "total_minutes": recipe.duration_minutes,
-            "uses": used,
-            "missing": missing[:10],
-        }
-        for _, recipe, used, missing in ranked[:limit]
-    ]
 
 
 class AddToShoppingListTool(_GustlTool):

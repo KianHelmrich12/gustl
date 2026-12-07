@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable
 from datetime import date, timedelta
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import probatio
 
@@ -44,8 +44,14 @@ from .recipes.jsonld import (
     parse_recipe_html,
 )
 from .recipes.scaling import scale_ingredients
-from .shopping import build_shopping_items, merge_generated
+from .shopping import STAPLES, build_shopping_items, manual_item, merge_generated
 from .storage import NotFoundError
+from .suggest import (
+    async_meal_ideas,
+    available_foods,
+    missing_foods,
+    suggest_recipes,
+)
 
 
 class GustlService(StrEnum):
@@ -68,6 +74,8 @@ class GustlService(StrEnum):
     FINISH_COOKING = "finish_cooking"
     CONSUME_PANTRY = "consume_pantry"
     IMPORT_FILE = "import_file"
+    SUGGEST_MEALS = "suggest_meals"
+    ADD_TO_SHOPPING_LIST = "add_to_shopping_list"
 
 
 class Arg(StrEnum):
@@ -110,6 +118,9 @@ class Arg(StrEnum):
     STEP = "step"
     COOKED = "cooked"
     PATH = "path"
+    IDEAS = "ideas"
+    ITEMS = "items"
+    ONLY_MISSING = "only_missing"
 
 
 _POSITIVE = probatio.All(probatio.Coerce(float), probatio.Range(min=0.25, max=100))
@@ -238,6 +249,25 @@ SCHEMAS: dict[GustlService, probatio.Schema] = {
             probatio.Optional(Arg.STEP): probatio.All(
                 probatio.Coerce(int), probatio.Range(min=1)
             )
+        }
+    ),
+    GustlService.SUGGEST_MEALS: probatio.Schema(
+        {
+            probatio.Optional(Arg.INGREDIENTS): _STR_LIST,
+            probatio.Optional(Arg.WISHES): cv.string,
+            probatio.Optional(Arg.MAX_MINUTES): _MINUTES,
+            probatio.Optional(Arg.IDEAS, default=3): probatio.All(
+                probatio.Coerce(int), probatio.Range(min=0, max=5)
+            ),
+            probatio.Optional(Arg.USE_AI): cv.boolean,
+        }
+    ),
+    GustlService.ADD_TO_SHOPPING_LIST: probatio.Schema(
+        {
+            probatio.Optional(Arg.ITEMS): _STR_LIST,
+            probatio.Optional(Arg.RECIPE_ID): cv.string,
+            probatio.Optional(Arg.SERVINGS): _POSITIVE,
+            probatio.Optional(Arg.ONLY_MISSING, default=True): cv.boolean,
         }
     ),
     GustlService.IMPORT_FILE: probatio.Schema(
@@ -638,6 +668,71 @@ async def _start_cooking_timer(
     return {"timer_id": timer_id}
 
 
+async def _suggest_meals(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    data = _entry(hass).runtime_data
+    wanted = available_foods(data, call.data.get(Arg.INGREDIENTS))
+    max_minutes = call.data.get(Arg.MAX_MINUTES)
+    recipes = suggest_recipes(data, wanted, max_minutes)
+    use_ai = call.data.get(Arg.USE_AI)
+    ideas: list[dict[str, Any]] = []
+    if call.data[Arg.IDEAS] and use_ai is not False:
+        if async_ai_available(hass, data.settings):
+            ideas = await async_meal_ideas(
+                hass,
+                data,
+                wanted,
+                count=call.data[Arg.IDEAS],
+                wishes=call.data.get(Arg.WISHES),
+                max_minutes=max_minutes,
+                known=[r.name for r in data.recipes.recipes],
+                context=call.context,
+            )
+        elif use_ai:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="ai_unavailable"
+            )
+    result: dict[str, Any] = {
+        "available": sorted(set(wanted.values())),
+        "recipes": recipes,
+        "ideas": ideas,
+    }
+    return cast(ServiceResponse, result)
+
+
+async def _add_to_shopping_list(
+    hass: HomeAssistant, call: ServiceCall
+) -> ServiceResponse:
+    data = _entry(hass).runtime_data
+    texts: list[tuple[str, str | None]] = [
+        (text, None) for text in call.data.get(Arg.ITEMS, []) if text.strip()
+    ]
+    if recipe_id := call.data.get(Arg.RECIPE_ID):
+        recipe = _recipe(data, recipe_id)
+        servings = call.data.get(Arg.SERVINGS) or data.settings.household_size
+        at_home = available_foods(data, None) if call.data[Arg.ONLY_MISSING] else {}
+        missing = set(missing_foods(recipe, at_home))
+        texts.extend(
+            (format_ingredient(line, data.settings.language), recipe.name)
+            for line in scale_ingredients(recipe, servings)
+            if line.food_key
+            and not line.optional
+            and line.food_key not in STAPLES
+            and line.food in missing
+        )
+    if not texts:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="nothing_to_add"
+        )
+    added: list[Any] = []
+    for text, source in texts:
+        item = manual_item(text)
+        if source:
+            item.sources = [source]
+        data.shopping.async_add(item)
+        added.append(item.summary)
+    return {"added": added}
+
+
 async def _import_file(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
     data = _entry(hass).runtime_data
     raw: str = call.data[Arg.PATH]
@@ -746,6 +841,11 @@ _HANDLERS: dict[
     GustlService.FINISH_COOKING: (_finish_cooking, SupportsResponse.NONE),
     GustlService.CONSUME_PANTRY: (_consume_pantry, SupportsResponse.OPTIONAL),
     GustlService.IMPORT_FILE: (_import_file, SupportsResponse.OPTIONAL),
+    GustlService.SUGGEST_MEALS: (_suggest_meals, SupportsResponse.ONLY),
+    GustlService.ADD_TO_SHOPPING_LIST: (
+        _add_to_shopping_list,
+        SupportsResponse.OPTIONAL,
+    ),
 }
 
 

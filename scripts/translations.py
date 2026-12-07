@@ -412,6 +412,68 @@ services = {
             ),
         },
     ),
+    "suggest_meals": (
+        T("Was kann ich kochen?", "What can I cook?"),
+        T(
+            "Schlägt passende Rezepte aus der Sammlung vor und – mit KI – neue Ideen, für die angegebenen Zutaten oder den Vorrat.",
+            "Suggests matching recipes from the collection and – with AI – new ideas, for the given ingredients or the pantry.",
+        ),
+        {
+            "ingredients": (
+                T("Zutaten", "Ingredients"),
+                T(
+                    "Was da ist. Leer lassen, um den Vorrat zu nutzen.",
+                    "What is at hand. Leave empty to use the pantry.",
+                ),
+            ),
+            "wishes": (
+                T("Wünsche", "Wishes"),
+                T(
+                    "Für die KI-Ideen, z. B. „schnell, gern scharf“.",
+                    "For the AI ideas, e.g. “quick, spicy please”.",
+                ),
+            ),
+            "max_minutes": (
+                T("Höchstens Minuten", "Maximum minutes"),
+                T("Höchste Gesamtzeit.", "Maximum total time."),
+            ),
+            "ideas": (
+                T("KI-Ideen", "AI ideas"),
+                T(
+                    "Wie viele neue Rezeptideen die KI vorschlagen soll (0 = keine).",
+                    "How many new recipe ideas the AI should suggest (0 = none).",
+                ),
+            ),
+            "use_ai": (
+                T("KI nutzen", "Use AI"),
+                T(
+                    "Leer: KI, wenn eingerichtet. Aus: nie. An: Fehler, wenn keine KI verfügbar ist.",
+                    "Empty: AI if set up. Off: never. On: fail if no AI is available.",
+                ),
+            ),
+        },
+    ),
+    "add_to_shopping_list": (
+        T("Auf die Einkaufsliste", "Add to shopping list"),
+        T(
+            "Setzt Einträge oder die Zutaten eines Rezepts auf die Gustl-Einkaufsliste.",
+            "Puts items or the ingredients of a recipe on the Gustl shopping list.",
+        ),
+        {
+            "items": (
+                T("Einträge", "Items"),
+                T("Z. B. „2 l Milch“.", "E.g. “2 l milk”."),
+            ),
+            **fields("recipe_id", "servings"),
+            "only_missing": (
+                T("Nur Fehlendes", "Only missing"),
+                T(
+                    "Zutaten, die im Vorrat sind, und Grundzutaten wie Salz weglassen.",
+                    "Leave out ingredients that are in the pantry and staples such as salt.",
+                ),
+            ),
+        },
+    ),
     "import_file": (
         T("Rezepte aus Datei importieren", "Import recipes from a file"),
         T(
@@ -482,6 +544,10 @@ exceptions = {
     "fetch_failed": T(
         "Die Seite {url} konnte nicht geladen werden: {error}",
         "Could not load {url}: {error}",
+    ),
+    "nothing_to_add": T(
+        "Es gibt nichts hinzuzufügen.",
+        "There is nothing to add.",
     ),
     "path_not_allowed": T(
         "Auf {path} darf Home Assistant nicht zugreifen. Lege die Datei in den Ordner www oder media oder erlaube ihren Ordner mit allowlist_external_dirs.",

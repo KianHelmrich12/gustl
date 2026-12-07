@@ -523,6 +523,54 @@
         }
       }
     },
+    "suggest_meals": {
+      "name": "Was kann ich kochen?",
+      "description": "Schlägt passende Rezepte aus der Sammlung vor und – mit KI – neue Ideen, für die angegebenen Zutaten oder den Vorrat.",
+      "fields": {
+        "ingredients": {
+          "name": "Zutaten",
+          "description": "Was da ist. Leer lassen, um den Vorrat zu nutzen."
+        },
+        "wishes": {
+          "name": "Wünsche",
+          "description": "Für die KI-Ideen, z. B. „schnell, gern scharf“."
+        },
+        "max_minutes": {
+          "name": "Höchstens Minuten",
+          "description": "Höchste Gesamtzeit."
+        },
+        "ideas": {
+          "name": "KI-Ideen",
+          "description": "Wie viele neue Rezeptideen die KI vorschlagen soll (0 = keine)."
+        },
+        "use_ai": {
+          "name": "KI nutzen",
+          "description": "Leer: KI, wenn eingerichtet. Aus: nie. An: Fehler, wenn keine KI verfügbar ist."
+        }
+      }
+    },
+    "add_to_shopping_list": {
+      "name": "Auf die Einkaufsliste",
+      "description": "Setzt Einträge oder die Zutaten eines Rezepts auf die Gustl-Einkaufsliste.",
+      "fields": {
+        "items": {
+          "name": "Einträge",
+          "description": "Z. B. „2 l Milch“."
+        },
+        "recipe_id": {
+          "name": "Rezept-ID",
+          "description": "ID des Rezepts, z. B. aus der Suche."
+        },
+        "servings": {
+          "name": "Portionen",
+          "description": "Anzahl der Portionen."
+        },
+        "only_missing": {
+          "name": "Nur Fehlendes",
+          "description": "Zutaten, die im Vorrat sind, und Grundzutaten wie Salz weglassen."
+        }
+      }
+    },
     "import_file": {
       "name": "Rezepte aus Datei importieren",
       "description": "Importiert Rezepte aus einem Export von Mealie oder Tandoor oder aus schema.org-JSON (.zip oder .json).",
@@ -656,6 +704,9 @@
     },
     "fetch_failed": {
       "message": "Die Seite {url} konnte nicht geladen werden: {error}"
+    },
+    "nothing_to_add": {
+      "message": "Es gibt nichts hinzuzufügen."
     },
     "path_not_allowed": {
       "message": "Auf {path} darf Home Assistant nicht zugreifen. Lege die Datei in den Ordner www oder media oder erlaube ihren Ordner mit allowlist_external_dirs."

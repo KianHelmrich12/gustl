@@ -28,6 +28,7 @@ class ImportOrigin(StrEnum):
     PHOTO = "photo"
     MEALIE = "mealie"
     TANDOOR = "tandoor"
+    AI = "ai"
 
 
 class MealStatus(StrEnum):

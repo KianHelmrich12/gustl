@@ -85,6 +85,12 @@
     },
     "import_file": {
       "service": "mdi:file-import-outline"
+    },
+    "suggest_meals": {
+      "service": "mdi:chef-hat"
+    },
+    "add_to_shopping_list": {
+      "service": "mdi:cart-plus"
     }
   },
   "triggers": {

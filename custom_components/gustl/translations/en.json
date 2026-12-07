@@ -523,6 +523,54 @@
         }
       }
     },
+    "suggest_meals": {
+      "name": "What can I cook?",
+      "description": "Suggests matching recipes from the collection and – with AI – new ideas, for the given ingredients or the pantry.",
+      "fields": {
+        "ingredients": {
+          "name": "Ingredients",
+          "description": "What is at hand. Leave empty to use the pantry."
+        },
+        "wishes": {
+          "name": "Wishes",
+          "description": "For the AI ideas, e.g. “quick, spicy please”."
+        },
+        "max_minutes": {
+          "name": "Maximum minutes",
+          "description": "Maximum total time."
+        },
+        "ideas": {
+          "name": "AI ideas",
+          "description": "How many new recipe ideas the AI should suggest (0 = none)."
+        },
+        "use_ai": {
+          "name": "Use AI",
+          "description": "Empty: AI if set up. Off: never. On: fail if no AI is available."
+        }
+      }
+    },
+    "add_to_shopping_list": {
+      "name": "Add to shopping list",
+      "description": "Puts items or the ingredients of a recipe on the Gustl shopping list.",
+      "fields": {
+        "items": {
+          "name": "Items",
+          "description": "E.g. “2 l milk”."
+        },
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "ID of the recipe, e.g. from a search."
+        },
+        "servings": {
+          "name": "Servings",
+          "description": "Number of servings."
+        },
+        "only_missing": {
+          "name": "Only missing",
+          "description": "Leave out ingredients that are in the pantry and staples such as salt."
+        }
+      }
+    },
     "import_file": {
       "name": "Import recipes from a file",
       "description": "Imports recipes from a Mealie or Tandoor export or from schema.org JSON (.zip or .json).",
@@ -656,6 +704,9 @@
     },
     "fetch_failed": {
       "message": "Could not load {url}: {error}"
+    },
+    "nothing_to_add": {
+      "message": "There is nothing to add."
     },
     "path_not_allowed": {
       "message": "Home Assistant may not access {path}. Put the file into the www or media folder or allow its folder with allowlist_external_dirs."
