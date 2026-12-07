@@ -37,6 +37,7 @@ class ConfKey(StrEnum):
     BUSY_CALENDARS = "busy_calendars"
     STEP_SCRIPT = "step_script"
     SHOPPING_TO_PANTRY = "shopping_to_pantry"
+    CONSUME_PANTRY = "consume_pantry"
     EXPIRY_DAYS = "expiry_days"
     AI_TASK_ENTITY = "ai_task_entity"
     LLM_TOOLS = "llm_tools"

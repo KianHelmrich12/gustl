@@ -150,6 +150,10 @@ def _kitchen_schema(defaults: dict[str, Any]) -> dict[Any, Any]:
             default=defaults.get(ConfKey.SHOPPING_TO_PANTRY, True),
         ): BooleanSelector(),
         probatio.Required(
+            ConfKey.CONSUME_PANTRY,
+            default=defaults.get(ConfKey.CONSUME_PANTRY, False),
+        ): BooleanSelector(),
+        probatio.Required(
             ConfKey.EXPIRY_DAYS,
             default=defaults.get(ConfKey.EXPIRY_DAYS, DEFAULT_EXPIRY_DAYS),
         ): _number(0, 30),

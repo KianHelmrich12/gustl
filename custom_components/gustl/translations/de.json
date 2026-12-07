@@ -74,11 +74,13 @@
             "data": {
               "step_script": "Skript bei Kochschritten",
               "shopping_to_pantry": "Gekauftes in den Vorrat",
+              "consume_pantry": "Nach dem Kochen abbuchen",
               "expiry_days": "Warnung vor Ablauf"
             },
             "data_description": {
               "step_script": "Wird bei jedem Schritt im Kochmodus gestartet, mit den Variablen recipe, step, text, duration_s und temperature_c – z. B. um den Ofen vorzuheizen.",
               "shopping_to_pantry": "Abgehakte Einträge der Einkaufsliste landen im Vorrat.",
+              "consume_pantry": "Wenn ein Rezept fertig gekocht ist, werden die Zutaten vom Vorrat abgezogen (nur Einträge mit Menge).",
               "expiry_days": "Tage vor dem Mindesthaltbarkeitsdatum, ab denen ein Vorrat als „bald ablaufend“ gilt."
             }
           },
@@ -518,6 +520,24 @@
         "cooked": {
           "name": "Gekocht",
           "description": "Rezept und Mahlzeit als gekocht markieren."
+        }
+      }
+    },
+    "consume_pantry": {
+      "name": "Vom Vorrat abbuchen",
+      "description": "Zieht die Zutaten eines Rezepts vom Vorrat ab. Nur Einträge mit Menge in passender Einheit werden verringert; was aufgebraucht ist, wird entfernt.",
+      "fields": {
+        "recipe_id": {
+          "name": "Rezept-ID",
+          "description": "ID des Rezepts, z. B. aus der Suche."
+        },
+        "servings": {
+          "name": "Portionen",
+          "description": "Anzahl der Portionen."
+        },
+        "dry_run": {
+          "name": "Nur anzeigen",
+          "description": "Änderungen zurückgeben, aber nicht speichern."
         }
       }
     },

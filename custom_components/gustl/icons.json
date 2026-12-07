@@ -79,6 +79,9 @@
     },
     "finish_cooking": {
       "service": "mdi:check-circle-outline"
+    },
+    "consume_pantry": {
+      "service": "mdi:basket-minus-outline"
     }
   },
   "triggers": {

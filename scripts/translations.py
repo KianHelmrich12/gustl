@@ -412,6 +412,26 @@ services = {
             ),
         },
     ),
+    "consume_pantry": (
+        T("Vom Vorrat abbuchen", "Take from the pantry"),
+        T(
+            "Zieht die Zutaten eines Rezepts vom Vorrat ab. Nur Einträge mit Menge in passender Einheit werden verringert; was aufgebraucht ist, wird entfernt.",
+            "Takes the ingredients of a recipe out of the pantry. Only items with a quantity in a matching unit are reduced; what is used up is removed.",
+        ),
+        fields(
+            "recipe_id",
+            "servings",
+            extra={
+                "dry_run": (
+                    T("Nur anzeigen", "Preview only"),
+                    T(
+                        "Änderungen zurückgeben, aber nicht speichern.",
+                        "Return the changes without saving them.",
+                    ),
+                )
+            },
+        ),
+    ),
     "generate_shopping_list": (
         T("Einkaufsliste erzeugen", "Generate shopping list"),
         T(
@@ -596,6 +616,13 @@ kitchen_data = {
         T(
             "Abgehakte Einträge der Einkaufsliste landen im Vorrat.",
             "Checked-off shopping list items are added to the pantry.",
+        ),
+    ),
+    "consume_pantry": (
+        T("Nach dem Kochen abbuchen", "Use up after cooking"),
+        T(
+            "Wenn ein Rezept fertig gekocht ist, werden die Zutaten vom Vorrat abgezogen (nur Einträge mit Menge).",
+            "When a recipe is cooked, its ingredients are taken out of the pantry (only items with a quantity).",
         ),
     ),
     "expiry_days": (

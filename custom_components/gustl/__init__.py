@@ -64,7 +64,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GustlConfigEntry) -> boo
         plan=plan,
         shopping=shopping,
         pantry=pantry,
-        cooking=CookingManager(hass, settings, recipes, plan),
+        cooking=CookingManager(hass, settings, recipes, plan, pantry),
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await async_register_panel(hass, hass.data.get(DATA_MODULE_URL))

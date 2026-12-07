@@ -74,11 +74,13 @@
             "data": {
               "step_script": "Script for cooking steps",
               "shopping_to_pantry": "Move bought items to the pantry",
+              "consume_pantry": "Use up after cooking",
               "expiry_days": "Expiry warning"
             },
             "data_description": {
               "step_script": "Started at every step in cooking mode with the variables recipe, step, text, duration_s and temperature_c – e.g. to preheat the oven.",
               "shopping_to_pantry": "Checked-off shopping list items are added to the pantry.",
+              "consume_pantry": "When a recipe is cooked, its ingredients are taken out of the pantry (only items with a quantity).",
               "expiry_days": "Days before the best-before date from which a pantry item counts as expiring soon."
             }
           },
@@ -518,6 +520,24 @@
         "cooked": {
           "name": "Cooked",
           "description": "Mark the recipe and the meal as cooked."
+        }
+      }
+    },
+    "consume_pantry": {
+      "name": "Take from the pantry",
+      "description": "Takes the ingredients of a recipe out of the pantry. Only items with a quantity in a matching unit are reduced; what is used up is removed.",
+      "fields": {
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "ID of the recipe, e.g. from a search."
+        },
+        "servings": {
+          "name": "Servings",
+          "description": "Number of servings."
+        },
+        "dry_run": {
+          "name": "Preview only",
+          "description": "Return the changes without saving them."
         }
       }
     },

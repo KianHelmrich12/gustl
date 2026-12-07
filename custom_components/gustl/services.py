@@ -31,6 +31,7 @@ from .const import (
 from .data import GustlConfigEntry, GustlData
 from .fetch import FetchError, async_fetch_page
 from .models import MealPlanEntry, Recipe, Source, new_id
+from .pantry import apply as apply_pantry, consume
 from .planning import async_plan, next_meal
 from .recipes.ingredients import format_ingredient
 from .recipes.jsonld import (
@@ -63,6 +64,7 @@ class GustlService(StrEnum):
     COOKING_STEP = "cooking_step"
     START_COOKING_TIMER = "start_cooking_timer"
     FINISH_COOKING = "finish_cooking"
+    CONSUME_PANTRY = "consume_pantry"
 
 
 class Arg(StrEnum):
@@ -232,6 +234,13 @@ SCHEMAS: dict[GustlService, probatio.Schema] = {
             probatio.Optional(Arg.STEP): probatio.All(
                 probatio.Coerce(int), probatio.Range(min=1)
             )
+        }
+    ),
+    GustlService.CONSUME_PANTRY: probatio.Schema(
+        {
+            probatio.Required(Arg.RECIPE_ID): cv.string,
+            probatio.Optional(Arg.SERVINGS): _POSITIVE,
+            probatio.Optional(Arg.DRY_RUN, default=False): cv.boolean,
         }
     ),
     GustlService.FINISH_COOKING: probatio.Schema(
@@ -619,6 +628,20 @@ async def _start_cooking_timer(
     return {"timer_id": timer_id}
 
 
+async def _consume_pantry(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    data = _entry(hass).runtime_data
+    recipe = _recipe(data, call.data[Arg.RECIPE_ID])
+    servings = call.data.get(Arg.SERVINGS) or data.settings.household_size
+    changes = consume(
+        scale_ingredients(recipe, servings),
+        data.pantry.items,
+        data.settings.language,
+    )
+    if not call.data[Arg.DRY_RUN]:
+        apply_pantry(data.pantry, changes)
+    return {"changes": [change.to_dict() for change in changes]}
+
+
 async def _finish_cooking(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
     cooking = _entry(hass).runtime_data.cooking
     await cooking.async_finish(cooked=call.data[Arg.COOKED], context=call.context)
@@ -653,6 +676,7 @@ _HANDLERS: dict[
         SupportsResponse.OPTIONAL,
     ),
     GustlService.FINISH_COOKING: (_finish_cooking, SupportsResponse.NONE),
+    GustlService.CONSUME_PANTRY: (_consume_pantry, SupportsResponse.OPTIONAL),
 }
 
 

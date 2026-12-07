@@ -44,6 +44,7 @@ class GustlSettings:
     busy_calendars: tuple[str, ...] = ()
     step_script: str | None = None
     shopping_to_pantry: bool = True
+    consume_pantry: bool = False
     expiry_days: int = DEFAULT_EXPIRY_DAYS
     ai_task_entity: str | None = None
     llm_tools: bool = True
@@ -85,6 +86,7 @@ class GustlSettings:
             busy_calendars=tuple(options.get(ConfKey.BUSY_CALENDARS, ())),
             step_script=options.get(ConfKey.STEP_SCRIPT) or None,
             shopping_to_pantry=bool(options.get(ConfKey.SHOPPING_TO_PANTRY, True)),
+            consume_pantry=bool(options.get(ConfKey.CONSUME_PANTRY, False)),
             expiry_days=int(options.get(ConfKey.EXPIRY_DAYS, DEFAULT_EXPIRY_DAYS)),
             ai_task_entity=options.get(ConfKey.AI_TASK_ENTITY) or None,
             llm_tools=bool(options.get(ConfKey.LLM_TOOLS, True)),

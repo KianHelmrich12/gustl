@@ -23,10 +23,16 @@ from .const import (
     LOGGER,
 )
 from .models import MealStatus, Recipe
+from .pantry import apply as apply_pantry, consume
 from .recipes.ingredients import format_ingredient
 from .recipes.scaling import scale_ingredients
 from .settings import GustlSettings
-from .storage import NotFoundError, PlanRepository, RecipeRepository
+from .storage import (
+    NotFoundError,
+    PantryRepository,
+    PlanRepository,
+    RecipeRepository,
+)
 
 if TYPE_CHECKING:
     from homeassistant.components.timer_list import TimerListEntity
@@ -53,12 +59,14 @@ class CookingManager:
         settings: GustlSettings,
         recipes: RecipeRepository,
         plan: PlanRepository,
+        pantry: PantryRepository,
     ) -> None:
         """Initialize."""
         self._hass = hass
         self._settings = settings
         self._recipes = recipes
         self._plan = plan
+        self._pantry = pantry
         self.session: CookingSession | None = None
         self.timer_list: TimerListEntity | None = None
         self._listeners: list[Callable[[], None]] = []
@@ -175,6 +183,15 @@ class CookingManager:
                 else:
                     meal.status = MealStatus.COOKED
                     self._plan.async_save(meal)
+            if self._settings.consume_pantry:
+                apply_pantry(
+                    self._pantry,
+                    consume(
+                        scale_ingredients(recipe, session.servings),
+                        self._pantry.items,
+                        self._settings.language,
+                    ),
+                )
         self._hass.bus.async_fire(
             EVENT_COOKING_FINISHED,
             {
