@@ -123,6 +123,10 @@ def _planning_schema(defaults: dict[str, Any]) -> dict[Any, Any]:
                 ConfKey.WEEKEND_MINUTES,
                 default=defaults.get(ConfKey.WEEKEND_MINUTES, DEFAULT_WEEKEND_MINUTES),
             ): _number(5, 480, 5),
+            probatio.Optional(
+                ConfKey.BUSY_CALENDARS,
+                default=defaults.get(ConfKey.BUSY_CALENDARS, []),
+            ): EntitySelector(EntitySelectorConfig(domain="calendar", multiple=True)),
         }
     )
     return schema

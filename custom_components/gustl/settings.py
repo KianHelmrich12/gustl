@@ -40,6 +40,7 @@ class GustlSettings:
     no_repeat_days: int = DEFAULT_NO_REPEAT_DAYS
     weekday_minutes: int = DEFAULT_WEEKDAY_MINUTES
     weekend_minutes: int = DEFAULT_WEEKEND_MINUTES
+    busy_calendars: tuple[str, ...] = ()
     ai_task_entity: str | None = None
     llm_tools: bool = True
 
@@ -77,6 +78,7 @@ class GustlSettings:
             weekend_minutes=int(
                 options.get(ConfKey.WEEKEND_MINUTES, DEFAULT_WEEKEND_MINUTES)
             ),
+            busy_calendars=tuple(options.get(ConfKey.BUSY_CALENDARS, ())),
             ai_task_entity=options.get(ConfKey.AI_TASK_ENTITY) or None,
             llm_tools=bool(options.get(ConfKey.LLM_TOOLS, True)),
         )

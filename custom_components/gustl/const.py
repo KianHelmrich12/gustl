@@ -33,6 +33,7 @@ class ConfKey(StrEnum):
     NO_REPEAT_DAYS = "no_repeat_days"
     WEEKDAY_MINUTES = "weekday_minutes"
     WEEKEND_MINUTES = "weekend_minutes"
+    BUSY_CALENDARS = "busy_calendars"
     AI_TASK_ENTITY = "ai_task_entity"
     LLM_TOOLS = "llm_tools"
 
