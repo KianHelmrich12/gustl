@@ -266,3 +266,62 @@ generate_plan:
     use_ai:
       selector:
         boolean:
+
+start_cooking:
+  fields:
+    recipe_id:
+      selector:
+        text:
+    date:
+      selector:
+        date:
+    slot:
+      selector:
+        select:
+          translation_key: slot
+          options:
+            - breakfast
+            - lunch
+            - dinner
+    servings:
+      selector:
+        number:
+          min: 0.25
+          max: 100
+          step: 0.25
+          mode: box
+
+cooking_step:
+  fields:
+    action:
+      default: next
+      selector:
+        select:
+          translation_key: cooking_action
+          options:
+            - next
+            - previous
+            - first
+            - last
+    step:
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+
+start_cooking_timer:
+  fields:
+    step:
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+
+finish_cooking:
+  fields:
+    cooked:
+      default: true
+      selector:
+        boolean:

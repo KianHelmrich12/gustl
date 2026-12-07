@@ -69,6 +69,19 @@
               "busy_calendars": "Events in these calendars shorten the cooking time before a meal. If an event overlaps the meal, leftovers are planned."
             }
           },
+          "kitchen": {
+            "name": "Kitchen and pantry",
+            "data": {
+              "step_script": "Script for cooking steps",
+              "shopping_to_pantry": "Move bought items to the pantry",
+              "expiry_days": "Expiry warning"
+            },
+            "data_description": {
+              "step_script": "Started at every step in cooking mode with the variables recipe, step, text, duration_s and temperature_c – e.g. to preheat the oven.",
+              "shopping_to_pantry": "Checked-off shopping list items are added to the pantry.",
+              "expiry_days": "Days before the best-before date from which a pantry item counts as expiring soon."
+            }
+          },
           "ai": {
             "name": "AI and Assist",
             "data": {
@@ -103,6 +116,14 @@
         "vegan": "Vegan"
       }
     },
+    "cooking_action": {
+      "options": {
+        "next": "Next",
+        "previous": "Previous",
+        "first": "First",
+        "last": "Last"
+      }
+    },
     "slot": {
       "options": {
         "breakfast": "Breakfast",
@@ -120,6 +141,29 @@
     "todo": {
       "shopping_list": {
         "name": "Shopping list"
+      },
+      "pantry": {
+        "name": "Pantry"
+      }
+    },
+    "timer_list": {
+      "cooking_timers": {
+        "name": "Cooking timers"
+      }
+    },
+    "sensor": {
+      "cooking": {
+        "name": "Cooking mode",
+        "state": {
+          "idle": "Idle",
+          "cooking": "Cooking"
+        }
+      },
+      "next_meal": {
+        "name": "Next meal"
+      },
+      "expiring": {
+        "name": "Expiring soon"
       }
     }
   },
@@ -400,9 +444,65 @@
         }
       }
     },
+    "start_cooking": {
+      "name": "Start cooking",
+      "description": "Starts cooking mode for a recipe or a planned meal. Without details, the next planned meal is cooked.",
+      "fields": {
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "ID of the recipe, e.g. from a search."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Day of the planned meal."
+        },
+        "slot": {
+          "name": "Meal",
+          "description": "Breakfast, lunch or dinner."
+        },
+        "servings": {
+          "name": "Servings",
+          "description": "Default: from the plan or the household size."
+        }
+      }
+    },
+    "cooking_step": {
+      "name": "Change cooking step",
+      "description": "Goes to the next, previous or a given step in cooking mode.",
+      "fields": {
+        "action": {
+          "name": "Direction",
+          "description": "Next, previous, first or last step."
+        },
+        "step": {
+          "name": "Step",
+          "description": "Number of the step; takes precedence over the direction."
+        }
+      }
+    },
+    "start_cooking_timer": {
+      "name": "Start cooking timer",
+      "description": "Starts a timer with the time from the step.",
+      "fields": {
+        "step": {
+          "name": "Step",
+          "description": "Default: the current step."
+        }
+      }
+    },
+    "finish_cooking": {
+      "name": "Finish cooking",
+      "description": "Ends cooking mode.",
+      "fields": {
+        "cooked": {
+          "name": "Cooked",
+          "description": "Mark the recipe and the meal as cooked."
+        }
+      }
+    },
     "generate_shopping_list": {
       "name": "Generate shopping list",
-      "description": "Builds the shopping list from the meal plan. Previously generated items are replaced, manual ones are kept.",
+      "description": "Builds the shopping list from the meal plan. What is in the pantry is subtracted. Previously generated items are replaced, manual ones are kept.",
       "fields": {
         "start_date": {
           "name": "Start date",
@@ -457,6 +557,24 @@
     },
     "ai_no_recipe": {
       "message": "The AI did not find a recipe."
+    },
+    "not_cooking": {
+      "message": "Nothing is being cooked."
+    },
+    "nothing_to_cook": {
+      "message": "Please give a recipe – no meal with a recipe is planned."
+    },
+    "recipe_has_no_steps": {
+      "message": "The recipe \"{name}\" has no steps."
+    },
+    "invalid_step": {
+      "message": "This step does not exist."
+    },
+    "step_has_no_time": {
+      "message": "This step has no time."
+    },
+    "no_timer_list": {
+      "message": "The cooking timers are not available."
     },
     "no_leftovers_source": {
       "message": "There is no meal with this recipe in the seven days before that could leave leftovers."

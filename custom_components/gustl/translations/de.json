@@ -69,6 +69,19 @@
               "busy_calendars": "Termine aus diesen Kalendern kürzen die Kochzeit davor. Liegt ein Termin auf der Mahlzeit, werden Reste geplant."
             }
           },
+          "kitchen": {
+            "name": "Küche und Vorrat",
+            "data": {
+              "step_script": "Skript bei Kochschritten",
+              "shopping_to_pantry": "Gekauftes in den Vorrat",
+              "expiry_days": "Warnung vor Ablauf"
+            },
+            "data_description": {
+              "step_script": "Wird bei jedem Schritt im Kochmodus gestartet, mit den Variablen recipe, step, text, duration_s und temperature_c – z. B. um den Ofen vorzuheizen.",
+              "shopping_to_pantry": "Abgehakte Einträge der Einkaufsliste landen im Vorrat.",
+              "expiry_days": "Tage vor dem Mindesthaltbarkeitsdatum, ab denen ein Vorrat als „bald ablaufend“ gilt."
+            }
+          },
           "ai": {
             "name": "KI und Assist",
             "data": {
@@ -103,6 +116,14 @@
         "vegan": "Vegan"
       }
     },
+    "cooking_action": {
+      "options": {
+        "next": "Nächster",
+        "previous": "Voriger",
+        "first": "Erster",
+        "last": "Letzter"
+      }
+    },
     "slot": {
       "options": {
         "breakfast": "Frühstück",
@@ -120,6 +141,29 @@
     "todo": {
       "shopping_list": {
         "name": "Einkaufsliste"
+      },
+      "pantry": {
+        "name": "Vorrat"
+      }
+    },
+    "timer_list": {
+      "cooking_timers": {
+        "name": "Kochtimer"
+      }
+    },
+    "sensor": {
+      "cooking": {
+        "name": "Kochmodus",
+        "state": {
+          "idle": "Inaktiv",
+          "cooking": "Kocht"
+        }
+      },
+      "next_meal": {
+        "name": "Nächste Mahlzeit"
+      },
+      "expiring": {
+        "name": "Bald ablaufend"
       }
     }
   },
@@ -400,9 +444,65 @@
         }
       }
     },
+    "start_cooking": {
+      "name": "Kochen starten",
+      "description": "Startet den Kochmodus für ein Rezept oder eine geplante Mahlzeit. Ohne Angaben wird die nächste geplante Mahlzeit gekocht.",
+      "fields": {
+        "recipe_id": {
+          "name": "Rezept-ID",
+          "description": "ID des Rezepts, z. B. aus der Suche."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Tag der geplanten Mahlzeit."
+        },
+        "slot": {
+          "name": "Mahlzeit",
+          "description": "Frühstück, Mittag- oder Abendessen."
+        },
+        "servings": {
+          "name": "Portionen",
+          "description": "Standard: aus dem Plan oder die Haushaltsgröße."
+        }
+      }
+    },
+    "cooking_step": {
+      "name": "Kochschritt wechseln",
+      "description": "Geht im Kochmodus zum nächsten, vorigen oder einem bestimmten Schritt.",
+      "fields": {
+        "action": {
+          "name": "Richtung",
+          "description": "Nächster, voriger, erster oder letzter Schritt."
+        },
+        "step": {
+          "name": "Schritt",
+          "description": "Nummer des Schritts; hat Vorrang vor der Richtung."
+        }
+      }
+    },
+    "start_cooking_timer": {
+      "name": "Kochtimer starten",
+      "description": "Startet einen Timer mit der Zeit aus dem Schritt.",
+      "fields": {
+        "step": {
+          "name": "Schritt",
+          "description": "Standard: der aktuelle Schritt."
+        }
+      }
+    },
+    "finish_cooking": {
+      "name": "Kochen beenden",
+      "description": "Beendet den Kochmodus.",
+      "fields": {
+        "cooked": {
+          "name": "Gekocht",
+          "description": "Rezept und Mahlzeit als gekocht markieren."
+        }
+      }
+    },
     "generate_shopping_list": {
       "name": "Einkaufsliste erzeugen",
-      "description": "Erzeugt die Einkaufsliste aus dem Essensplan. Zuvor erzeugte Einträge werden ersetzt, eigene bleiben.",
+      "description": "Erzeugt die Einkaufsliste aus dem Essensplan. Was im Vorrat ist, wird abgezogen. Zuvor erzeugte Einträge werden ersetzt, eigene bleiben.",
       "fields": {
         "start_date": {
           "name": "Startdatum",
@@ -457,6 +557,24 @@
     },
     "ai_no_recipe": {
       "message": "Die KI hat kein Rezept gefunden."
+    },
+    "not_cooking": {
+      "message": "Gerade wird nichts gekocht."
+    },
+    "nothing_to_cook": {
+      "message": "Bitte ein Rezept angeben – es ist keine Mahlzeit mit Rezept geplant."
+    },
+    "recipe_has_no_steps": {
+      "message": "Das Rezept „{name}“ hat keine Schritte."
+    },
+    "invalid_step": {
+      "message": "Diesen Schritt gibt es nicht."
+    },
+    "step_has_no_time": {
+      "message": "Dieser Schritt hat keine Zeitangabe."
+    },
+    "no_timer_list": {
+      "message": "Die Kochtimer sind nicht verfügbar."
     },
     "no_leftovers_source": {
       "message": "In den sieben Tagen davor gibt es keine Mahlzeit mit diesem Rezept, deren Reste es geben könnte."

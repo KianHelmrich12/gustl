@@ -52,6 +52,7 @@ class Candidate:
     known_duration: bool
     last_used: date | None
     disliked: bool
+    uses_expiring: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -150,9 +151,15 @@ def last_used(
 
 
 def candidates(
-    settings: GustlSettings, recipes: list[Recipe], history: list[MealPlanEntry]
+    settings: GustlSettings,
+    recipes: list[Recipe],
+    history: list[MealPlanEntry],
+    expiring: dict[str, str] | None = None,
 ) -> list[Candidate]:
-    """Return the recipes that fit the household's diet and exclusions."""
+    """Return the recipes that fit the household's diet and exclusions.
+
+    ``expiring`` maps food keys of pantry items that expire soon to their names.
+    """
     used = last_used(recipes, history)
     result: list[Candidate] = []
     for recipe in recipes:
@@ -168,6 +175,14 @@ def candidates(
                 known_duration=duration is not None,
                 last_used=used[recipe.id],
                 disliked=bool(matches_any(recipe, settings.dislikes)),
+                uses_expiring=sorted(
+                    {
+                        name
+                        for key, name in (expiring or {}).items()
+                        for line in recipe.ingredients
+                        if line.food_key == key
+                    }
+                ),
             )
         )
     return result
@@ -230,8 +245,8 @@ def rule_based_plan(
 ) -> PlanResult:
     """Fill slots without AI.
 
-    Recipes not cooked for the longest time come first; disliked ones and those
-    without a known duration last. Ties are shuffled with a fixed seed, so a week
+    Recipes that use food expiring soon come first, then those not cooked for
+    the longest time; disliked ones and those without a known duration last. Ties are shuffled with a fixed seed, so a week
     is planned the same way when asked again, but weeks differ.
     """
     result = PlanResult(meals=list(meals or []))
@@ -239,7 +254,12 @@ def rule_based_plan(
     random.Random(seed).shuffle(shuffled)  # noqa: S311 - not for security
     ordered = sorted(
         shuffled,
-        key=lambda c: (c.disliked, not c.known_duration, c.last_used or date.min),
+        key=lambda c: (
+            c.disliked,
+            not c.uses_expiring,
+            not c.known_duration,
+            c.last_used or date.min,
+        ),
     )
     done = {(m.day, m.slot) for m in result.meals}
     for request in requests:
@@ -427,6 +447,7 @@ def ai_instructions(
         f" | tags: {', '.join(c.recipe.tags[:6]) or '-'}"
         f" | last eaten: {c.last_used.isoformat() if c.last_used else 'never'}"
         f"{' | contains disliked food' if c.disliked else ''}"
+        f"{' | uses food that expires soon: ' + ', '.join(c.uses_expiring) if c.uses_expiring else ''}"
         for c in pool
     )
     text = (
@@ -434,7 +455,7 @@ def ai_instructions(
         "only the listed slots. A recipe must fit the available minutes and must "
         f"not repeat within {settings.no_repeat_days} days. Prefer variety "
         "(cuisines, main ingredients), seasonal food and recipes not eaten for a "
-        "long time; avoid disliked food. When little time is available, you may set "
+        "long time; use food that expires soon first; avoid disliked food. When little time is available, you may set "
         "leftovers=true to reuse a recipe cooked on the day before (same recipe "
         "id). Leave a slot out if nothing fits. Give a short reason per meal in "
         f"{language}.\n"
@@ -505,7 +526,12 @@ async def async_plan(
         for e in data.plan.between(start - margin, end + margin)
         if (e.day, e.slot) not in {(d, s.value) for d, s in planned}
     ]
-    pool = candidates(settings, data.recipes.recipes, history)
+    expiring = {
+        item.food_key: item.summary
+        for item in data.pantry.expiring(start, max(settings.expiry_days, days))
+        if item.food_key
+    }
+    pool = candidates(settings, data.recipes.recipes, history, expiring)
 
     result = PlanResult()
     ai_meals: list[PlannedMeal] = []
@@ -548,3 +574,19 @@ async def async_plan(
     result.meals = filled.meals
     result.unfilled = filled.unfilled
     return result, to_entries(result.meals, existing)
+
+
+def next_meal(data: GustlData, now: datetime) -> tuple[MealPlanEntry, datetime] | None:
+    """Return the next planned meal that has not ended yet, with its start."""
+    settings = data.settings
+    duration = timedelta(minutes=settings.meal_duration)
+    today = now.date()
+    for entry in data.plan.between(today, today + timedelta(days=30)):
+        if entry.status is not MealStatus.PLANNED or entry.slot not in Slot:
+            continue
+        start = datetime.combine(
+            entry.day, settings.slot_times[Slot(entry.slot)], tzinfo=now.tzinfo
+        )
+        if start + duration > now:
+            return entry, start
+    return None

@@ -381,12 +381,12 @@ class SuggestMealTool(_GustlTool):
     title = "Suggest meal"
     description = (
         "Suggest recipes from the collection that use the given ingredients the "
-        "user has at hand. Returns the best matches with used and missing "
-        "ingredients."
+        "user has at hand; without ingredients, what is in the Gustl pantry is "
+        "used. Returns the best matches with used and missing ingredients."
     )
     parameters = probatio.Schema(
         {
-            probatio.Required("ingredients"): _STR_LIST,
+            probatio.Optional("ingredients"): _STR_LIST,
             probatio.Optional("max_minutes"): probatio.All(
                 probatio.Coerce(int), probatio.Range(min=1)
             ),
@@ -402,21 +402,28 @@ class SuggestMealTool(_GustlTool):
         args: dict[str, Any],
         llm_context: llm.LLMContext,
     ) -> llm.ToolResult:
-        return _ok(
-            {
-                "suggestions": suggest_recipes(
-                    data, args["ingredients"], args.get("max_minutes")
-                )
+        if args.get("ingredients"):
+            wanted = {
+                key: name for name in args["ingredients"] if (key := food_key(name))
             }
+        else:
+            wanted = {
+                item.food_key: item.summary
+                for item in data.pantry.open_items()
+                if item.food_key
+            }
+        return _ok(
+            {"suggestions": suggest_recipes(data, wanted, args.get("max_minutes"))}
         )
 
 
 def suggest_recipes(
-    data: GustlData, ingredients: list[str], max_minutes: int | None, limit: int = 5
+    data: GustlData, wanted: dict[str, str], max_minutes: int | None, limit: int = 5
 ) -> list[dict[str, Any]]:
-    """Rank recipes by how many of the given ingredients they use."""
+    """Rank recipes by how many of the wanted foods (key → name) they use."""
+    if not wanted:
+        return []
     settings = data.settings
-    wanted = {key: name for name in ingredients if (key := food_key(name))}
     ranked: list[tuple[float, Recipe, list[str], list[str]]] = []
     for recipe in data.recipes.recipes:
         if not fits_diet(recipe, settings.diet) or matches_any(
@@ -484,6 +491,168 @@ class AddToShoppingListTool(_GustlTool):
         return _ok({"added": added})
 
 
+class GetPantryTool(_GustlTool):
+    """What is at home."""
+
+    name = f"{DOMAIN}__get_pantry"
+    title = "Get pantry"
+    description = (
+        "List the food in the Gustl pantry with best-before dates; items that "
+        "expire soon are marked."
+    )
+    parameters = probatio.Schema({})
+    annotations = _READ_ONLY
+
+    @override
+    async def _async_run(
+        self,
+        hass: HomeAssistant,
+        data: GustlData,
+        args: dict[str, Any],
+        llm_context: llm.LLMContext,
+    ) -> llm.ToolResult:
+        today = dt_util.now().date()
+        soon = {i.uid for i in data.pantry.expiring(today, data.settings.expiry_days)}
+        return _ok(
+            {
+                "items": [
+                    {
+                        "item": item.summary,
+                        "best_before": item.due.isoformat() if item.due else None,
+                        "expires_soon": item.uid in soon,
+                    }
+                    for item in data.pantry.open_items()
+                ]
+            }
+        )
+
+
+class AddToPantryTool(_GustlTool):
+    """Add food to the pantry."""
+
+    name = f"{DOMAIN}__add_to_pantry"
+    title = "Add to pantry"
+    description = (
+        "Add food that is at home to the Gustl pantry, optionally with its "
+        "best-before date."
+    )
+    parameters = probatio.Schema(
+        {
+            probatio.Required("items"): _STR_LIST,
+            probatio.Optional("best_before", description="YYYY-MM-DD"): cv.date,
+        }
+    )
+    annotations = _WRITE
+
+    @override
+    async def _async_run(
+        self,
+        hass: HomeAssistant,
+        data: GustlData,
+        args: dict[str, Any],
+        llm_context: llm.LLMContext,
+    ) -> llm.ToolResult:
+        added = []
+        for text in args["items"]:
+            if text.strip():
+                item = manual_item(text)
+                item.due = args.get("best_before")
+                data.pantry.async_add(item)
+                added.append(item.summary)
+        return _ok({"added": added})
+
+
+class CookingTool(_GustlTool):
+    """Step-by-step cooking."""
+
+    name = f"{DOMAIN}__cooking"
+    title = "Cooking mode"
+    description = (
+        "Guide the user through a recipe step by step. Actions: start (a recipe "
+        "by name, or the next planned meal), status (current step and "
+        "ingredients), next, previous, repeat, goto (step number), timer (start "
+        "a timer for the current step), finish. Read the step text to the user."
+    )
+    parameters = probatio.Schema(
+        {
+            probatio.Required("action"): probatio.In(
+                [
+                    "start",
+                    "status",
+                    "next",
+                    "previous",
+                    "repeat",
+                    "goto",
+                    "timer",
+                    "finish",
+                ]
+            ),
+            probatio.Optional("recipe", description="Recipe name or id"): cv.string,
+            probatio.Optional("servings"): probatio.All(
+                probatio.Coerce(float), probatio.Range(min=0.25, max=100)
+            ),
+            probatio.Optional("step"): probatio.All(
+                probatio.Coerce(int), probatio.Range(min=1)
+            ),
+        }
+    )
+    annotations = _WRITE
+
+    @override
+    async def _async_run(
+        self,
+        hass: HomeAssistant,
+        data: GustlData,
+        args: dict[str, Any],
+        llm_context: llm.LLMContext,
+    ) -> llm.ToolResult:
+        action = args["action"]
+        context = llm_context.context
+        if action == "start":
+            service_data: dict[str, Any] = {}
+            if "recipe" in args:
+                recipe, suggestions = resolve_recipe(data, args["recipe"])
+                if recipe is None:
+                    return _error("Recipe not found", similar=suggestions)
+                service_data["recipe_id"] = recipe.id
+            if "servings" in args:
+                service_data["servings"] = args["servings"]
+            await self._service(
+                hass, GustlService.START_COOKING, service_data, llm_context
+            )
+        elif action in ("next", "previous"):
+            await data.cooking.async_move(1 if action == "next" else -1, context)
+        elif action == "goto":
+            if "step" not in args:
+                return _error("Give the step number")
+            await data.cooking.async_goto(args["step"] - 1, context)
+        elif action == "timer":
+            await data.cooking.async_start_timer()
+        elif action == "finish":
+            await data.cooking.async_finish(context=context)
+            return _ok({"finished": True})
+        state = data.cooking.as_dict()
+        if not state["active"]:
+            return _error("Nothing is being cooked")
+        step = state["steps"][state["step"] - 1]
+        result: dict[str, Any] = {
+            "recipe": state["recipe"],
+            "step": state["step"],
+            "total_steps": state["total_steps"],
+            "text": step["text"],
+            "timer_minutes": round(step["duration_s"] / 60, 1)
+            if step["duration_s"]
+            else None,
+            "oven_c": step["temperature_c"],
+        }
+        if action in ("start", "status"):
+            result["servings"] = state["servings"]
+            result["ingredients"] = state["ingredients"]
+        if action == "timer":
+            result["timer_started"] = True
+        return _ok(result)
+
+
 TOOLS: tuple[type[_GustlTool], ...] = (
     SearchRecipesTool,
     GetRecipeTool,
@@ -492,6 +661,9 @@ TOOLS: tuple[type[_GustlTool], ...] = (
     SetMealTool,
     PlanMealsTool,
     AddToShoppingListTool,
+    GetPantryTool,
+    AddToPantryTool,
+    CookingTool,
 )
 
 

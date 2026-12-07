@@ -5,7 +5,14 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from .models import IngredientLine, MealPlanEntry, MealStatus, Recipe, ShoppingItem
+from .models import (
+    IngredientLine,
+    MealPlanEntry,
+    MealStatus,
+    Recipe,
+    ShoppingItem,
+    ShoppingStatus,
+)
 from .recipes.aisles import DEFAULT_AISLE_ORDER, Aisle, classify_aisle
 from .recipes.ingredients import format_quantity, parse_ingredient
 from .recipes.scaling import scale_ingredients
@@ -47,14 +54,33 @@ class _Bucket:
             self.recipes.append(recipe_name)
 
 
-def _bucket_key(line: IngredientLine) -> tuple[str, str]:
-    if (
-        line.unit
-        and (info := UNITS.get(line.unit))
-        and info.dimension is not Dimension.COUNT
-    ):
-        return line.food_key, info.dimension.value
-    return line.food_key, line.unit or ""
+def _bucket_key(food_key: str, unit: str | None) -> tuple[str, str]:
+    if unit and (info := UNITS.get(unit)) and info.dimension is not Dimension.COUNT:
+        return food_key, info.dimension.value
+    return food_key, unit or ""
+
+
+def _subtract_pantry(
+    buckets: dict[tuple[str, str], _Bucket], pantry: Iterable[ShoppingItem]
+) -> None:
+    """Take what is at home off the list.
+
+    A pantry item without a quantity covers the food completely; with a
+    quantity it is subtracted from the same unit family.
+    """
+    for item in pantry:
+        if not item.food_key or item.status is not ShoppingStatus.NEEDS_ACTION:
+            continue
+        if item.quantity is None:
+            for key in [k for k in buckets if k[0] == item.food_key]:
+                del buckets[key]
+            continue
+        key = _bucket_key(item.food_key, item.unit)
+        if (bucket := buckets.get(key)) is None or not bucket.has_quantity:
+            continue
+        bucket.total -= to_base(item.quantity, item.unit)[0]
+        if bucket.total <= 1e-9:
+            del buckets[key]
 
 
 def _format_item(
@@ -84,11 +110,13 @@ def build_shopping_items(
     *,
     default_servings: float,
     language: str,
+    pantry: Iterable[ShoppingItem] = (),
 ) -> list[ShoppingItem]:
     """Return merged, aisle-sorted shopping items for plan entries.
 
     Entries that eat leftovers, are already cooked or skipped, or have no
-    recipe are ignored. Optional ingredients and staples are left out.
+    recipe are ignored. Optional ingredients, staples and what is in the
+    pantry are left out.
     """
     buckets: dict[tuple[str, str], _Bucket] = {}
     for entry in entries:
@@ -102,7 +130,7 @@ def build_shopping_items(
         for line in scale_ingredients(recipe, servings):
             if line.optional or line.food_key in STAPLES or not line.food_key:
                 continue
-            key = _bucket_key(line)
+            key = _bucket_key(line.food_key, line.unit)
             if (bucket := buckets.get(key)) is None:
                 dim = dimension(line.unit)
                 bucket = buckets[key] = _Bucket(
@@ -113,6 +141,7 @@ def build_shopping_items(
                 )
             bucket.add(line, recipe.name)
 
+    _subtract_pantry(buckets, pantry)
     items: list[ShoppingItem] = []
     for bucket in buckets.values():
         summary, quantity, unit = _format_item(bucket, language)

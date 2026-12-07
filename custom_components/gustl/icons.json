@@ -1,19 +1,84 @@
 {
   "entity": {
-    "calendar": { "meal_plan": { "default": "mdi:silverware-fork-knife" } },
-    "todo": { "shopping_list": { "default": "mdi:cart-outline" } }
+    "calendar": {
+      "meal_plan": {
+        "default": "mdi:silverware-fork-knife"
+      }
+    },
+    "todo": {
+      "shopping_list": {
+        "default": "mdi:cart-outline"
+      },
+      "pantry": {
+        "default": "mdi:fridge-outline"
+      }
+    },
+    "timer_list": {
+      "cooking_timers": {
+        "default": "mdi:timer-outline"
+      }
+    },
+    "sensor": {
+      "cooking": {
+        "default": "mdi:chef-hat",
+        "state": {
+          "idle": "mdi:pot-outline",
+          "cooking": "mdi:pot-steam"
+        }
+      },
+      "next_meal": {
+        "default": "mdi:silverware-fork-knife"
+      },
+      "expiring": {
+        "default": "mdi:calendar-alert"
+      }
+    }
   },
   "services": {
-    "import_recipe": { "service": "mdi:web-plus" },
-    "create_recipe": { "service": "mdi:book-plus-outline" },
-    "update_recipe": { "service": "mdi:book-edit-outline" },
-    "delete_recipe": { "service": "mdi:book-remove-outline" },
-    "get_recipe": { "service": "mdi:book-open-variant-outline" },
-    "search_recipes": { "service": "mdi:book-search-outline" },
-    "set_meal": { "service": "mdi:calendar-plus" },
-    "clear_meal": { "service": "mdi:calendar-remove" },
-    "get_meal_plan": { "service": "mdi:calendar-text" },
-    "generate_shopping_list": { "service": "mdi:cart-plus" },
-    "generate_plan": { "service": "mdi:calendar-star" }
+    "import_recipe": {
+      "service": "mdi:web-plus"
+    },
+    "create_recipe": {
+      "service": "mdi:book-plus-outline"
+    },
+    "update_recipe": {
+      "service": "mdi:book-edit-outline"
+    },
+    "delete_recipe": {
+      "service": "mdi:book-remove-outline"
+    },
+    "get_recipe": {
+      "service": "mdi:book-open-variant-outline"
+    },
+    "search_recipes": {
+      "service": "mdi:book-search-outline"
+    },
+    "set_meal": {
+      "service": "mdi:calendar-plus"
+    },
+    "clear_meal": {
+      "service": "mdi:calendar-remove"
+    },
+    "get_meal_plan": {
+      "service": "mdi:calendar-text"
+    },
+    "generate_shopping_list": {
+      "service": "mdi:cart-plus"
+    },
+    "generate_plan": {
+      "service": "mdi:calendar-star"
+    },
+    "start_cooking": {
+      "service": "mdi:chef-hat"
+    },
+    "cooking_step": {
+      "service": "mdi:skip-next"
+    },
+    "start_cooking_timer": {
+      "service": "mdi:timer-play-outline"
+    },
+    "finish_cooking": {
+      "service": "mdi:check-circle-outline"
+    }
   }
 }

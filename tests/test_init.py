@@ -30,7 +30,15 @@ async def test_setup_and_unload(
     assert device is not None
     assert device.entry_type is dr.DeviceEntryType.SERVICE
     entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
-    assert {e.translation_key for e in entities} == {"meal_plan", "shopping_list"}
+    assert {e.entity_id for e in entities} == {
+        "calendar.gustl_essensplan",
+        "todo.gustl_einkaufsliste",
+        "todo.gustl_vorrat",
+        "timer_list.gustl_kochtimer",
+        "sensor.gustl_kochmodus",
+        "sensor.gustl_nachste_mahlzeit",
+        "sensor.gustl_bald_ablaufend",
+    }
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

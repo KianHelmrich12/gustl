@@ -72,6 +72,11 @@ async def test_options_flow(
             ConfKey.WEEKDAY_MINUTES: 30,
             ConfKey.WEEKEND_MINUTES: 120,
         },
+        "kitchen": {
+            ConfKey.STEP_SCRIPT: "script.ofen_vorheizen",
+            ConfKey.SHOPPING_TO_PANTRY: False,
+            ConfKey.EXPIRY_DAYS: 5.0,
+        },
         "ai": {ConfKey.LLM_TOOLS: False},
     }
     # At least one slot is required.
@@ -96,6 +101,9 @@ async def test_options_flow(
     assert settings.slots[0].value == "breakfast"
     assert settings.slot_times[settings.slots[1]].hour == 19
     assert settings.llm_tools is False
+    assert settings.step_script == "script.ofen_vorheizen"
+    assert settings.shopping_to_pantry is False
+    assert settings.expiry_days == 5
 
 
 async def test_options_flow_shows_ai_entity(
@@ -104,7 +112,11 @@ async def test_options_flow_shows_ai_entity(
     config_entry.add_to_hass(hass)
     hass.config_entries.async_update_entry(
         config_entry,
-        options={**config_entry.options, ConfKey.AI_TASK_ENTITY: "ai_task.test"},
+        options={
+            **config_entry.options,
+            ConfKey.AI_TASK_ENTITY: "ai_task.test",
+            ConfKey.STEP_SCRIPT: "script.test",
+        },
     )
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     result = await hass.config_entries.options.async_init(config_entry.entry_id)

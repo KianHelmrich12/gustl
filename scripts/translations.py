@@ -338,11 +338,85 @@ services = {
             ),
         },
     ),
+    "start_cooking": (
+        T("Kochen starten", "Start cooking"),
+        T(
+            "Startet den Kochmodus für ein Rezept oder eine geplante Mahlzeit. Ohne Angaben wird die nächste geplante Mahlzeit gekocht.",
+            "Starts cooking mode for a recipe or a planned meal. Without details, the next planned meal is cooked.",
+        ),
+        {
+            "recipe_id": recipe_fields["recipe_id"],
+            "date": (
+                T("Datum", "Date"),
+                T("Tag der geplanten Mahlzeit.", "Day of the planned meal."),
+            ),
+            "slot": (
+                T("Mahlzeit", "Meal"),
+                T("Frühstück, Mittag- oder Abendessen.", "Breakfast, lunch or dinner."),
+            ),
+            "servings": (
+                T("Portionen", "Servings"),
+                T(
+                    "Standard: aus dem Plan oder die Haushaltsgröße.",
+                    "Default: from the plan or the household size.",
+                ),
+            ),
+        },
+    ),
+    "cooking_step": (
+        T("Kochschritt wechseln", "Change cooking step"),
+        T(
+            "Geht im Kochmodus zum nächsten, vorigen oder einem bestimmten Schritt.",
+            "Goes to the next, previous or a given step in cooking mode.",
+        ),
+        {
+            "action": (
+                T("Richtung", "Direction"),
+                T(
+                    "Nächster, voriger, erster oder letzter Schritt.",
+                    "Next, previous, first or last step.",
+                ),
+            ),
+            "step": (
+                T("Schritt", "Step"),
+                T(
+                    "Nummer des Schritts; hat Vorrang vor der Richtung.",
+                    "Number of the step; takes precedence over the direction.",
+                ),
+            ),
+        },
+    ),
+    "start_cooking_timer": (
+        T("Kochtimer starten", "Start cooking timer"),
+        T(
+            "Startet einen Timer mit der Zeit aus dem Schritt.",
+            "Starts a timer with the time from the step.",
+        ),
+        {
+            "step": (
+                T("Schritt", "Step"),
+                T("Standard: der aktuelle Schritt.", "Default: the current step."),
+            ),
+        },
+    ),
+    "finish_cooking": (
+        T("Kochen beenden", "Finish cooking"),
+        T("Beendet den Kochmodus.", "Ends cooking mode."),
+        {
+            "cooked": (
+                T("Gekocht", "Cooked"),
+                T(
+                    "Rezept und Mahlzeit als gekocht markieren.",
+                    "Mark the recipe and the meal as cooked.",
+                ),
+            ),
+        },
+    ),
     "generate_shopping_list": (
         T("Einkaufsliste erzeugen", "Generate shopping list"),
         T(
-            "Erzeugt die Einkaufsliste aus dem Essensplan. Zuvor erzeugte Einträge werden ersetzt, eigene bleiben.",
-            "Builds the shopping list from the meal plan. Previously generated items are replaced, manual ones are kept.",
+            "Erzeugt die Einkaufsliste aus dem Essensplan. Was im Vorrat ist, wird abgezogen. Zuvor erzeugte Einträge werden ersetzt, eigene bleiben.",
+            "Builds the shopping list from the meal plan. What is in the pantry is subtracted. Previously generated items are replaced, manual ones are kept.",
         ),
         date_fields,
     ),
@@ -394,6 +468,21 @@ exceptions = {
     ),
     "ai_no_recipe": T(
         "Die KI hat kein Rezept gefunden.", "The AI did not find a recipe."
+    ),
+    "not_cooking": T("Gerade wird nichts gekocht.", "Nothing is being cooked."),
+    "nothing_to_cook": T(
+        "Bitte ein Rezept angeben – es ist keine Mahlzeit mit Rezept geplant.",
+        "Please give a recipe – no meal with a recipe is planned.",
+    ),
+    "recipe_has_no_steps": T(
+        "Das Rezept „{name}“ hat keine Schritte.", 'The recipe "{name}" has no steps.'
+    ),
+    "invalid_step": T("Diesen Schritt gibt es nicht.", "This step does not exist."),
+    "step_has_no_time": T(
+        "Dieser Schritt hat keine Zeitangabe.", "This step has no time."
+    ),
+    "no_timer_list": T(
+        "Die Kochtimer sind nicht verfügbar.", "The cooking timers are not available."
     ),
     "no_leftovers_source": T(
         "In den sieben Tagen davor gibt es keine Mahlzeit mit diesem Rezept, deren Reste es geben könnte.",
@@ -494,6 +583,29 @@ planning_data = {
         ),
     ),
 }
+kitchen_data = {
+    "step_script": (
+        T("Skript bei Kochschritten", "Script for cooking steps"),
+        T(
+            "Wird bei jedem Schritt im Kochmodus gestartet, mit den Variablen recipe, step, text, duration_s und temperature_c – z. B. um den Ofen vorzuheizen.",
+            "Started at every step in cooking mode with the variables recipe, step, text, duration_s and temperature_c – e.g. to preheat the oven.",
+        ),
+    ),
+    "shopping_to_pantry": (
+        T("Gekauftes in den Vorrat", "Move bought items to the pantry"),
+        T(
+            "Abgehakte Einträge der Einkaufsliste landen im Vorrat.",
+            "Checked-off shopping list items are added to the pantry.",
+        ),
+    ),
+    "expiry_days": (
+        T("Warnung vor Ablauf", "Expiry warning"),
+        T(
+            "Tage vor dem Mindesthaltbarkeitsdatum, ab denen ein Vorrat als „bald ablaufend“ gilt.",
+            "Days before the best-before date from which a pantry item counts as expiring soon.",
+        ),
+    ),
+}
 ai_data = {
     "ai_task_entity": (
         T("AI-Task-Entität", "AI task entity"),
@@ -560,6 +672,11 @@ def build(lang):
                             "data": data(planning_data),
                             "data_description": desc(planning_data),
                         },
+                        "kitchen": {
+                            "name": pick(T("Küche und Vorrat", "Kitchen and pantry")),
+                            "data": data(kitchen_data),
+                            "data_description": desc(kitchen_data),
+                        },
                         "ai": {
                             "name": pick(T("KI und Assist", "AI and Assist")),
                             "data": data(ai_data),
@@ -588,6 +705,14 @@ def build(lang):
                     "vegan": pick(T("Vegan", "Vegan")),
                 }
             },
+            "cooking_action": {
+                "options": {
+                    "next": pick(T("Nächster", "Next")),
+                    "previous": pick(T("Voriger", "Previous")),
+                    "first": pick(T("Erster", "First")),
+                    "last": pick(T("Letzter", "Last")),
+                }
+            },
             "slot": {
                 "options": {
                     "breakfast": pick(T("Frühstück", "Breakfast")),
@@ -599,7 +724,22 @@ def build(lang):
         "entity": {
             "calendar": {"meal_plan": {"name": pick(T("Essensplan", "Meal plan"))}},
             "todo": {
-                "shopping_list": {"name": pick(T("Einkaufsliste", "Shopping list"))}
+                "shopping_list": {"name": pick(T("Einkaufsliste", "Shopping list"))},
+                "pantry": {"name": pick(T("Vorrat", "Pantry"))},
+            },
+            "timer_list": {
+                "cooking_timers": {"name": pick(T("Kochtimer", "Cooking timers"))}
+            },
+            "sensor": {
+                "cooking": {
+                    "name": pick(T("Kochmodus", "Cooking mode")),
+                    "state": {
+                        "idle": pick(T("Inaktiv", "Idle")),
+                        "cooking": pick(T("Kocht", "Cooking")),
+                    },
+                },
+                "next_meal": {"name": pick(T("Nächste Mahlzeit", "Next meal"))},
+                "expiring": {"name": pick(T("Bald ablaufend", "Expiring soon"))},
             },
         },
         "services": {

@@ -3,7 +3,9 @@
   "name": "Gustl",
   "after_dependencies": [
     "ai_task",
-    "llm"
+    "frontend",
+    "llm",
+    "panel_custom"
   ],
   "categories": [
     "productivity_information.shopping_groceries",
@@ -14,6 +16,10 @@
     "@KianHelmrich12"
   ],
   "config_flow": true,
+  "dependencies": [
+    "http",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/KianHelmrich12/gustl",
   "integration_type": "service",
   "iot_class": "calculated",

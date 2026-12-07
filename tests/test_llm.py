@@ -210,3 +210,62 @@ async def test_add_to_shopping_list(
         ("2 l Milch", 2, "l"),
         ("Brot", None, None),
     ]
+
+
+async def test_pantry_tools(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    await _recipe(hass, "Spinatpasta", ["200 g Spinat", "250 g Nudeln"])
+    await _recipe(hass, "Reispfanne", ["200 g Reis", "1 Paprika"])
+    api = await _api(hass)
+    assert (await _tool(api, "suggest_meal")).data == {"suggestions": []}
+
+    result = await _tool(
+        api, "add_to_pantry", items=["500 g Spinat", " "], best_before="2026-12-08"
+    )
+    assert result.data == {"added": ["500 g Spinat"]}
+    await _tool(api, "add_to_pantry", items=["Nudeln"])
+    result = await _tool(api, "get_pantry")
+    assert result.data["items"] == [
+        {"item": "500 g Spinat", "best_before": "2026-12-08", "expires_soon": True},
+        {"item": "Nudeln", "best_before": None, "expires_soon": False},
+    ]
+    result = await _tool(api, "suggest_meal")
+    assert [s["recipe"] for s in result.data["suggestions"]] == ["Spinatpasta"]
+
+
+async def test_cooking_tool(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    await _recipe(
+        hass,
+        "Pasta",
+        ["200 g Nudeln"],
+        steps=["Wasser aufsetzen.", "Nudeln 9 Minuten kochen.", "Abgießen."],
+    )
+    api = await _api(hass)
+    result = await _tool(api, "cooking", action="status")
+    assert result.data == {"error": "Nothing is being cooked"}
+    result = await _tool(api, "cooking", action="start", recipe="Lasagne")
+    assert result.error
+
+    result = await _tool(api, "cooking", action="start", recipe="pasta", servings=4)
+    assert result.data["step"] == 1
+    assert result.data["ingredients"] == ["400 g Nudeln"]
+    result = await _tool(api, "cooking", action="next")
+    assert result.data["text"] == "Nudeln 9 Minuten kochen."
+    assert result.data["timer_minutes"] == 9
+    result = await _tool(api, "cooking", action="timer")
+    assert result.data["timer_started"] is True
+    assert hass.states.get("timer_list.gustl_kochtimer").state == "1"
+    result = await _tool(api, "cooking", action="repeat")
+    assert result.data["step"] == 2
+    assert "ingredients" not in result.data
+    result = await _tool(api, "cooking", action="goto")
+    assert result.error
+    result = await _tool(api, "cooking", action="goto", step=3)
+    assert result.data["text"] == "Abgießen."
+    result = await _tool(api, "cooking", action="previous")
+    assert result.data["step"] == 2
+    result = await _tool(api, "cooking", action="finish")
+    assert result.data == {"finished": True}

@@ -9,6 +9,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    DEFAULT_EXPIRY_DAYS,
     DEFAULT_HOUSEHOLD_SIZE,
     DEFAULT_MEAL_DURATION,
     DEFAULT_NO_REPEAT_DAYS,
@@ -41,6 +42,9 @@ class GustlSettings:
     weekday_minutes: int = DEFAULT_WEEKDAY_MINUTES
     weekend_minutes: int = DEFAULT_WEEKEND_MINUTES
     busy_calendars: tuple[str, ...] = ()
+    step_script: str | None = None
+    shopping_to_pantry: bool = True
+    expiry_days: int = DEFAULT_EXPIRY_DAYS
     ai_task_entity: str | None = None
     llm_tools: bool = True
 
@@ -79,6 +83,9 @@ class GustlSettings:
                 options.get(ConfKey.WEEKEND_MINUTES, DEFAULT_WEEKEND_MINUTES)
             ),
             busy_calendars=tuple(options.get(ConfKey.BUSY_CALENDARS, ())),
+            step_script=options.get(ConfKey.STEP_SCRIPT) or None,
+            shopping_to_pantry=bool(options.get(ConfKey.SHOPPING_TO_PANTRY, True)),
+            expiry_days=int(options.get(ConfKey.EXPIRY_DAYS, DEFAULT_EXPIRY_DAYS)),
             ai_task_entity=options.get(ConfKey.AI_TASK_ENTITY) or None,
             llm_tools=bool(options.get(ConfKey.LLM_TOOLS, True)),
         )

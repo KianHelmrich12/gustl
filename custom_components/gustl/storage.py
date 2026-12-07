@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     SAVE_DELAY,
+    STORAGE_KEY_PANTRY,
     STORAGE_KEY_PLAN,
     STORAGE_KEY_RECIPES,
     STORAGE_KEY_SHOPPING,
@@ -272,14 +273,12 @@ class PlanRepository(_Repository):
 
 
 class ShoppingRepository(_Repository):
-    """The shopping list. Items keep their order."""
+    """The shopping list (or the pantry). Items keep their order."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
+    def __init__(self, hass: HomeAssistant, key: str = STORAGE_KEY_SHOPPING) -> None:
         """Initialize."""
         super().__init__()
-        self._store: Store[ShoppingData] = Store(
-            hass, STORAGE_VERSION, STORAGE_KEY_SHOPPING
-        )
+        self._store: Store[ShoppingData] = Store(hass, STORAGE_VERSION, key)
         self._items: list[ShoppingItem] = []
 
     async def async_load(self) -> None:
@@ -366,3 +365,22 @@ class ShoppingRepository(_Repository):
     def open_items(self) -> list[ShoppingItem]:
         """Return items that are not checked off."""
         return [i for i in self._items if i.status is ShoppingStatus.NEEDS_ACTION]
+
+
+class PantryRepository(ShoppingRepository):
+    """What is at home, with best-before dates."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize."""
+        super().__init__(hass, STORAGE_KEY_PANTRY)
+
+    def expiring(self, today: date, days: int) -> list[ShoppingItem]:
+        """Return open items whose best-before date is within ``days`` days."""
+        return sorted(
+            (
+                i
+                for i in self.open_items()
+                if i.due is not None and (i.due - today).days <= days
+            ),
+            key=lambda i: i.due or today,
+        )

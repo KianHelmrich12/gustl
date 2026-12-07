@@ -31,7 +31,7 @@ from .const import (
 from .data import GustlConfigEntry, GustlData
 from .fetch import FetchError, async_fetch_page
 from .models import MealPlanEntry, Recipe, Source, new_id
-from .planning import async_plan
+from .planning import async_plan, next_meal
 from .recipes.ingredients import format_ingredient
 from .recipes.jsonld import (
     NoRecipeFoundError,
@@ -59,6 +59,10 @@ class GustlService(StrEnum):
     GET_MEAL_PLAN = "get_meal_plan"
     GENERATE_SHOPPING_LIST = "generate_shopping_list"
     GENERATE_PLAN = "generate_plan"
+    START_COOKING = "start_cooking"
+    COOKING_STEP = "cooking_step"
+    START_COOKING_TIMER = "start_cooking_timer"
+    FINISH_COOKING = "finish_cooking"
 
 
 class Arg(StrEnum):
@@ -97,6 +101,9 @@ class Arg(StrEnum):
     OVERWRITE = "overwrite"
     DRY_RUN = "dry_run"
     USE_AI = "use_ai"
+    ACTION = "action"
+    STEP = "step"
+    COOKED = "cooked"
 
 
 _POSITIVE = probatio.All(probatio.Coerce(float), probatio.Range(min=0.25, max=100))
@@ -201,6 +208,34 @@ SCHEMAS: dict[GustlService, probatio.Schema] = {
             probatio.Optional(Arg.DRY_RUN, default=False): cv.boolean,
             probatio.Optional(Arg.USE_AI): cv.boolean,
         }
+    ),
+    GustlService.START_COOKING: probatio.Schema(
+        {
+            probatio.Optional(Arg.RECIPE_ID): cv.string,
+            probatio.Optional(Arg.DATE): cv.date,
+            probatio.Optional(Arg.SLOT): probatio.In([s.value for s in Slot]),
+            probatio.Optional(Arg.SERVINGS): _POSITIVE,
+        }
+    ),
+    GustlService.COOKING_STEP: probatio.Schema(
+        {
+            probatio.Optional(Arg.ACTION, default="next"): probatio.In(
+                ["next", "previous", "first", "last"]
+            ),
+            probatio.Optional(Arg.STEP): probatio.All(
+                probatio.Coerce(int), probatio.Range(min=1)
+            ),
+        }
+    ),
+    GustlService.START_COOKING_TIMER: probatio.Schema(
+        {
+            probatio.Optional(Arg.STEP): probatio.All(
+                probatio.Coerce(int), probatio.Range(min=1)
+            )
+        }
+    ),
+    GustlService.FINISH_COOKING: probatio.Schema(
+        {probatio.Optional(Arg.COOKED, default=True): cv.boolean}
     ),
 }
 
@@ -480,6 +515,7 @@ async def _generate_shopping_list(
         recipes,
         default_servings=data.settings.household_size,
         language=data.settings.language,
+        pantry=data.pantry.items,
     )
     data.shopping.async_replace(merge_generated(data.shopping.items, generated))
     hass.bus.async_fire(
@@ -529,6 +565,66 @@ async def _generate_plan(hass: HomeAssistant, call: ServiceCall) -> ServiceRespo
     }
 
 
+async def _start_cooking(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    data = _entry(hass).runtime_data
+    meal: MealPlanEntry | None = None
+    if Arg.DATE in call.data:
+        meal = data.plan.find(
+            call.data[Arg.DATE], call.data.get(Arg.SLOT, data.settings.slots[-1])
+        )
+    elif Arg.RECIPE_ID not in call.data:
+        found = next_meal(data, dt_util.now())
+        meal = found[0] if found else None
+    if Arg.RECIPE_ID in call.data:
+        recipe = _recipe(data, call.data[Arg.RECIPE_ID])
+    elif meal is not None and meal.recipe_id:
+        recipe = _recipe(data, meal.recipe_id)
+    else:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="nothing_to_cook"
+        )
+    servings = call.data.get(Arg.SERVINGS)
+    if servings is None and meal is not None and meal.recipe_id == recipe.id:
+        servings = (meal.servings or data.settings.household_size) * (
+            2 if meal.cook_double else 1
+        )
+    await data.cooking.async_start(
+        recipe,
+        servings=servings,
+        meal_uid=meal.uid if meal and meal.recipe_id == recipe.id else None,
+        context=call.context,
+    )
+    return {"cooking": data.cooking.as_dict()}
+
+
+async def _cooking_step(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    cooking = _entry(hass).runtime_data.cooking
+    if Arg.STEP in call.data:
+        await cooking.async_goto(call.data[Arg.STEP] - 1, call.context)
+    else:
+        action = call.data[Arg.ACTION]
+        if action in ("first", "last"):
+            await cooking.async_goto(0 if action == "first" else 10_000, call.context)
+        else:
+            await cooking.async_move(1 if action == "next" else -1, call.context)
+    return {"cooking": cooking.as_dict()}
+
+
+async def _start_cooking_timer(
+    hass: HomeAssistant, call: ServiceCall
+) -> ServiceResponse:
+    cooking = _entry(hass).runtime_data.cooking
+    step = call.data.get(Arg.STEP)
+    timer_id = await cooking.async_start_timer(None if step is None else step - 1)
+    return {"timer_id": timer_id}
+
+
+async def _finish_cooking(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    cooking = _entry(hass).runtime_data.cooking
+    await cooking.async_finish(cooked=call.data[Arg.COOKED], context=call.context)
+    return None
+
+
 _HANDLERS: dict[
     GustlService,
     tuple[
@@ -550,6 +646,13 @@ _HANDLERS: dict[
         SupportsResponse.OPTIONAL,
     ),
     GustlService.GENERATE_PLAN: (_generate_plan, SupportsResponse.OPTIONAL),
+    GustlService.START_COOKING: (_start_cooking, SupportsResponse.OPTIONAL),
+    GustlService.COOKING_STEP: (_cooking_step, SupportsResponse.OPTIONAL),
+    GustlService.START_COOKING_TIMER: (
+        _start_cooking_timer,
+        SupportsResponse.OPTIONAL,
+    ),
+    GustlService.FINISH_COOKING: (_finish_cooking, SupportsResponse.NONE),
 }
 
 

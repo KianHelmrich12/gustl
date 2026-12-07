@@ -11,21 +11,38 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
+from .cooking import CookingManager
 from .data import GustlConfigEntry, GustlData
+from .frontend import async_register_panel, async_remove_panel, async_setup_frontend
 from .services import async_setup_services
 from .settings import GustlSettings
-from .storage import PlanRepository, RecipeRepository, ShoppingRepository
+from .storage import (
+    PantryRepository,
+    PlanRepository,
+    RecipeRepository,
+    ShoppingRepository,
+)
+from .websocket_api import async_setup_websocket_api
 
-PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.TODO]
+PLATFORMS: list[Platform] = [
+    Platform.CALENDAR,
+    Platform.SENSOR,
+    Platform.TIMER_LIST,
+    Platform.TODO,
+]
+DATA_MODULE_URL: HassKey[str | None] = HassKey(f"{DOMAIN}_module_url")
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Set up the Gustl actions."""
+    """Set up the Gustl actions, websocket commands and frontend module."""
     async_setup_services(hass)
+    async_setup_websocket_api(hass)
+    hass.data[DATA_MODULE_URL] = await async_setup_frontend(hass)
     return True
 
 
@@ -34,19 +51,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: GustlConfigEntry) -> boo
     recipes = RecipeRepository(hass)
     plan = PlanRepository(hass)
     shopping = ShoppingRepository(hass)
-    await recipes.async_load()
-    await plan.async_load()
-    await shopping.async_load()
+    pantry = PantryRepository(hass)
+    for repository in (recipes, plan, shopping, pantry):
+        await repository.async_load()
 
+    settings = GustlSettings.from_options(
+        dict(entry.options), default_language=_default_language(hass)
+    )
     entry.runtime_data = GustlData(
-        settings=GustlSettings.from_options(
-            dict(entry.options), default_language=_default_language(hass)
-        ),
+        settings=settings,
         recipes=recipes,
         plan=plan,
         shopping=shopping,
+        pantry=pantry,
+        cooking=CookingManager(hass, settings, recipes, plan),
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await async_register_panel(hass, hass.data.get(DATA_MODULE_URL))
     # AI integrations may load after Gustl, so check once HA has started.
 
     @callback
@@ -85,8 +106,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: GustlConfigEntry) -> bo
     """Unload a config entry."""
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
+    async_remove_panel(hass)
     data = entry.runtime_data
-    for repository in (data.recipes, data.plan, data.shopping):
+    for repository in (data.recipes, data.plan, data.shopping, data.pantry):
         await repository.async_flush()
     return True
 

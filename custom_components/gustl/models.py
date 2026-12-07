@@ -299,11 +299,14 @@ class ShoppingItem:
     status: ShoppingStatus = ShoppingStatus.NEEDS_ACTION
     generated: bool = False
     sources: list[str] = field(default_factory=list)
+    # Best-before date; only used for pantry items.
+    due: date | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-compatible dict."""
         data = asdict(self)
         data["status"] = self.status.value
+        data["due"] = self.due.isoformat() if self.due else None
         return data
 
     @classmethod
@@ -320,6 +323,7 @@ class ShoppingItem:
             status=ShoppingStatus(data.get("status", ShoppingStatus.NEEDS_ACTION)),
             generated=bool(data.get("generated", False)),
             sources=list(data.get("sources", [])),
+            due=date.fromisoformat(data["due"]) if data.get("due") else None,
         )
 
 

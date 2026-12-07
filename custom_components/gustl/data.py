@@ -6,8 +6,14 @@ from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
 
+from .cooking import CookingManager
 from .settings import GustlSettings
-from .storage import PlanRepository, RecipeRepository, ShoppingRepository
+from .storage import (
+    PantryRepository,
+    PlanRepository,
+    RecipeRepository,
+    ShoppingRepository,
+)
 
 
 @dataclass(slots=True)
@@ -18,6 +24,8 @@ class GustlData:
     recipes: RecipeRepository
     plan: PlanRepository
     shopping: ShoppingRepository
+    pantry: PantryRepository
+    cooking: CookingManager
 
 
 type GustlConfigEntry = ConfigEntry[GustlData]

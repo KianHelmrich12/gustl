@@ -29,6 +29,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    DEFAULT_EXPIRY_DAYS,
     DEFAULT_HOUSEHOLD_SIZE,
     DEFAULT_MEAL_DURATION,
     DEFAULT_NO_REPEAT_DAYS,
@@ -47,6 +48,7 @@ from .data import GustlConfigEntry
 
 SECTION_HOUSEHOLD = "household"
 SECTION_PLANNING = "planning"
+SECTION_KITCHEN = "kitchen"
 SECTION_AI = "ai"
 
 
@@ -132,6 +134,28 @@ def _planning_schema(defaults: dict[str, Any]) -> dict[Any, Any]:
     return schema
 
 
+def _kitchen_schema(defaults: dict[str, Any]) -> dict[Any, Any]:
+    script_key = (
+        probatio.Optional(
+            ConfKey.STEP_SCRIPT,
+            description={"suggested_value": defaults[ConfKey.STEP_SCRIPT]},
+        )
+        if defaults.get(ConfKey.STEP_SCRIPT)
+        else probatio.Optional(ConfKey.STEP_SCRIPT)
+    )
+    return {
+        script_key: EntitySelector(EntitySelectorConfig(domain="script")),
+        probatio.Required(
+            ConfKey.SHOPPING_TO_PANTRY,
+            default=defaults.get(ConfKey.SHOPPING_TO_PANTRY, True),
+        ): BooleanSelector(),
+        probatio.Required(
+            ConfKey.EXPIRY_DAYS,
+            default=defaults.get(ConfKey.EXPIRY_DAYS, DEFAULT_EXPIRY_DAYS),
+        ): _number(0, 30),
+    }
+
+
 def _ai_schema(defaults: dict[str, Any]) -> dict[Any, Any]:
     entity_key = (
         probatio.Optional(
@@ -165,6 +189,7 @@ def _flatten(user_input: dict[str, Any]) -> dict[str, Any]:
         ConfKey.NO_REPEAT_DAYS,
         ConfKey.WEEKDAY_MINUTES,
         ConfKey.WEEKEND_MINUTES,
+        ConfKey.EXPIRY_DAYS,
     ):
         if key in result:
             result[key] = int(result[key])
@@ -241,6 +266,9 @@ class GustlOptionsFlow(OptionsFlowWithReload):
                 ),
                 probatio.Required(SECTION_PLANNING): section(
                     probatio.Schema(_planning_schema(current)), {"collapsed": True}
+                ),
+                probatio.Required(SECTION_KITCHEN): section(
+                    probatio.Schema(_kitchen_schema(current)), {"collapsed": True}
                 ),
                 probatio.Required(SECTION_AI): section(
                     probatio.Schema(_ai_schema(current)), {"collapsed": True}
