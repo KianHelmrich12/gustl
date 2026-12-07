@@ -63,6 +63,9 @@ Stand: 2026-12-07 · Ziel: Home Assistant **2026.12** · Status: **Entwurf, wart
 - **W5 – Kategorie:** Es gibt keine Kategorie „Rezepte/Küche“, siehe Frage 1.
 - **W6 – Übersetzungen:** Kein `strings.json` und kein Lokalise für Custom-Integrationen. Wir pflegen `de.json` und
   `en.json` direkt.
+- **W8 – Test-Paket:** Der Prompt nennt `pytest-homeassistant-custom-component`. Dessen letzte Version (0.13.375) ist an HA 2026.10.4
+  gebunden und lädt mit 2026.12 nicht (u. a. `httpx`→`httpx2`-Alias, geänderte Logger-API). Core liefert seit 2026.12 selbst
+  `pytest-homeassistant` für Custom-Integrationen aus; das ist laut README der Nachfolger.
 - **W7 – Bronze-Regel `brands`** spricht vom Brands-Repository. Für Custom-Integrationen gilt stattdessen der Ordner
   `brand/` (und die HACS-Action akzeptiert beides).
 
@@ -332,7 +335,7 @@ Ein Rezeptschritt mit `temperature_c` bietet im Kochmodus „Ofen vorheizen“ a
 ```
 
 Zur Toolchain: `uv` verwaltet Python 3.14 selbst, deshalb funktioniert das Setup auf Arch, im Devcontainer und in CI
-gleich. `pytest-homeassistant-custom-component` wird auf die Version gepinnt, die zu HA 2026.12 gehört. Frontend mit
+gleich. Für Tests nutzen wir das seit Core 2026.12 offizielle Paket **`pytest-homeassistant`** (gleiche Version wie HA). `pytest-homeassistant-custom-component` gibt es nur bis HA 2026.10.4 und ist mit 2026.12 inkompatibel (siehe W8). Frontend mit
 Node LTS. Der Devcontainer bringt Python 3.14 und Node mit, `scripts/develop` startet `hass -c config`.
 
 ## 9. Phasen (wie im Prompt)

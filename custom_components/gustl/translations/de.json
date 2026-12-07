@@ -1,0 +1,403 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Gustl einrichten",
+        "description": "Ein paar Angaben zu deinem Haushalt. Alles lässt sich später in den Optionen ändern.",
+        "data": {
+          "household_size": "Personen im Haushalt",
+          "language": "Sprache",
+          "diet": "Ernährungsform",
+          "slots": "Geplante Mahlzeiten"
+        },
+        "data_description": {
+          "household_size": "Standardportionen für Planung und Einkauf.",
+          "language": "Sprache für Einkaufsliste, Mengen und KI-Texte.",
+          "diet": "Wird bei Vorschlägen und der Planung beachtet.",
+          "slots": "Welche Mahlzeiten des Tages geplant werden."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Gustl ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Gustl-Einstellungen",
+        "sections": {
+          "household": {
+            "name": "Haushalt",
+            "data": {
+              "household_size": "Personen im Haushalt",
+              "language": "Sprache",
+              "diet": "Ernährungsform",
+              "exclusions": "Ausschlüsse und Unverträglichkeiten",
+              "dislikes": "Abneigungen"
+            },
+            "data_description": {
+              "household_size": "Standardportionen für Planung und Einkauf.",
+              "language": "Sprache für Einkaufsliste, Mengen und KI-Texte.",
+              "diet": "Wird bei Vorschlägen und der Planung beachtet.",
+              "exclusions": "Zutaten, die nie vorkommen dürfen. Wird nur lokal gespeichert und nur bei Planungen an die KI gegeben.",
+              "dislikes": "Zutaten, die möglichst vermieden werden."
+            }
+          },
+          "planning": {
+            "name": "Planung",
+            "data": {
+              "slots": "Geplante Mahlzeiten",
+              "breakfast_time": "Uhrzeit Frühstück",
+              "lunch_time": "Uhrzeit Mittagessen",
+              "dinner_time": "Uhrzeit Abendessen",
+              "meal_duration": "Dauer einer Mahlzeit",
+              "no_repeat_days": "Keine Wiederholung innerhalb von",
+              "weekday_minutes": "Kochzeit unter der Woche",
+              "weekend_minutes": "Kochzeit am Wochenende"
+            },
+            "data_description": {
+              "slots": "Welche Mahlzeiten des Tages geplant werden.",
+              "breakfast_time": "Beginn im Kalender.",
+              "lunch_time": "Beginn im Kalender.",
+              "dinner_time": "Beginn im Kalender.",
+              "meal_duration": "Länge der Kalendereinträge in Minuten.",
+              "no_repeat_days": "Tage, bis ein Gericht wieder vorgeschlagen wird.",
+              "weekday_minutes": "Maximale Minuten pro Gericht von Montag bis Freitag.",
+              "weekend_minutes": "Maximale Minuten pro Gericht am Wochenende."
+            }
+          },
+          "ai": {
+            "name": "KI und Assist",
+            "data": {
+              "ai_task_entity": "AI-Task-Entität",
+              "llm_tools": "Werkzeuge für Assist"
+            },
+            "data_description": {
+              "ai_task_entity": "Für Planung und Import mit KI. Leer lassen, um die bevorzugte Entität aus den HA-Einstellungen zu nutzen.",
+              "llm_tools": "Gustl-Werkzeuge (Rezepte, Plan, Einkaufsliste) für Sprachassistenten mit der API „Device control“ bereitstellen."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "no_slots": "Bitte mindestens eine Mahlzeit auswählen."
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "de": "Deutsch",
+        "en": "English"
+      }
+    },
+    "diet": {
+      "options": {
+        "omnivore": "Alles",
+        "flexitarian": "Flexitarisch",
+        "pescetarian": "Pescetarisch",
+        "vegetarian": "Vegetarisch",
+        "vegan": "Vegan"
+      }
+    },
+    "slot": {
+      "options": {
+        "breakfast": "Frühstück",
+        "lunch": "Mittagessen",
+        "dinner": "Abendessen"
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "meal_plan": {
+        "name": "Essensplan"
+      }
+    },
+    "todo": {
+      "shopping_list": {
+        "name": "Einkaufsliste"
+      }
+    }
+  },
+  "services": {
+    "import_recipe": {
+      "name": "Rezept importieren",
+      "description": "Importiert ein Rezept von einer Webseite (schema.org/Recipe).",
+      "fields": {
+        "url": {
+          "name": "URL",
+          "description": "Adresse der Rezeptseite."
+        },
+        "update_existing": {
+          "name": "Vorhandenes aktualisieren",
+          "description": "Ein bereits von dieser Adresse importiertes Rezept neu einlesen."
+        }
+      }
+    },
+    "create_recipe": {
+      "name": "Rezept anlegen",
+      "description": "Legt ein neues Rezept an.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des Rezepts."
+        },
+        "description": {
+          "name": "Beschreibung",
+          "description": "Kurze Beschreibung."
+        },
+        "servings": {
+          "name": "Portionen",
+          "description": "Anzahl der Portionen."
+        },
+        "ingredients": {
+          "name": "Zutaten",
+          "description": "Eine Zutat pro Zeile, z. B. „200 g Mehl“."
+        },
+        "steps": {
+          "name": "Schritte",
+          "description": "Ein Arbeitsschritt pro Eintrag."
+        },
+        "tags": {
+          "name": "Schlagwörter",
+          "description": "Zum Beispiel „vegetarisch“ oder „schnell“."
+        },
+        "prep_minutes": {
+          "name": "Vorbereitungszeit",
+          "description": "Vorbereitungszeit in Minuten."
+        },
+        "cook_minutes": {
+          "name": "Koch-/Backzeit",
+          "description": "Koch- oder Backzeit in Minuten."
+        },
+        "total_minutes": {
+          "name": "Gesamtzeit",
+          "description": "Gesamtzeit in Minuten."
+        },
+        "source_url": {
+          "name": "Quelle",
+          "description": "Webadresse der Quelle."
+        },
+        "notes": {
+          "name": "Notizen",
+          "description": "Eigene Notizen zum Rezept."
+        }
+      }
+    },
+    "update_recipe": {
+      "name": "Rezept ändern",
+      "description": "Ändert die angegebenen Felder eines Rezepts.",
+      "fields": {
+        "recipe_id": {
+          "name": "Rezept-ID",
+          "description": "ID des Rezepts, z. B. aus der Suche."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name des Rezepts."
+        },
+        "description": {
+          "name": "Beschreibung",
+          "description": "Kurze Beschreibung."
+        },
+        "servings": {
+          "name": "Portionen",
+          "description": "Anzahl der Portionen."
+        },
+        "ingredients": {
+          "name": "Zutaten",
+          "description": "Eine Zutat pro Zeile, z. B. „200 g Mehl“."
+        },
+        "steps": {
+          "name": "Schritte",
+          "description": "Ein Arbeitsschritt pro Eintrag."
+        },
+        "tags": {
+          "name": "Schlagwörter",
+          "description": "Zum Beispiel „vegetarisch“ oder „schnell“."
+        },
+        "prep_minutes": {
+          "name": "Vorbereitungszeit",
+          "description": "Vorbereitungszeit in Minuten."
+        },
+        "cook_minutes": {
+          "name": "Koch-/Backzeit",
+          "description": "Koch- oder Backzeit in Minuten."
+        },
+        "total_minutes": {
+          "name": "Gesamtzeit",
+          "description": "Gesamtzeit in Minuten."
+        },
+        "source_url": {
+          "name": "Quelle",
+          "description": "Webadresse der Quelle."
+        },
+        "notes": {
+          "name": "Notizen",
+          "description": "Eigene Notizen zum Rezept."
+        }
+      }
+    },
+    "delete_recipe": {
+      "name": "Rezept löschen",
+      "description": "Löscht ein Rezept. Geplante Mahlzeiten bleiben als Freitext erhalten.",
+      "fields": {
+        "recipe_id": {
+          "name": "Rezept-ID",
+          "description": "ID des Rezepts, z. B. aus der Suche."
+        }
+      }
+    },
+    "get_recipe": {
+      "name": "Rezept abrufen",
+      "description": "Gibt ein Rezept zurück, auf Wunsch auf andere Portionen umgerechnet.",
+      "fields": {
+        "recipe_id": {
+          "name": "Rezept-ID",
+          "description": "ID des Rezepts, z. B. aus der Suche."
+        },
+        "servings": {
+          "name": "Portionen",
+          "description": "Anzahl der Portionen."
+        }
+      }
+    },
+    "search_recipes": {
+      "name": "Rezepte suchen",
+      "description": "Sucht Rezepte nach Text, Zutaten, Schlagwörtern und Zeit.",
+      "fields": {
+        "query": {
+          "name": "Suchtext",
+          "description": "Text in Name, Beschreibung oder Schlagwörtern."
+        },
+        "ingredients": {
+          "name": "Zutaten",
+          "description": "Alle diese Zutaten müssen vorkommen."
+        },
+        "tags": {
+          "name": "Schlagwörter",
+          "description": "Alle diese Schlagwörter müssen gesetzt sein."
+        },
+        "max_minutes": {
+          "name": "Höchstens Minuten",
+          "description": "Maximale Gesamtzeit."
+        },
+        "limit": {
+          "name": "Anzahl",
+          "description": "Maximale Anzahl an Treffern."
+        }
+      }
+    },
+    "set_meal": {
+      "name": "Mahlzeit planen",
+      "description": "Setzt ein Rezept oder einen Freitext in einen Slot des Essensplans.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Tag der Mahlzeit."
+        },
+        "slot": {
+          "name": "Mahlzeit",
+          "description": "Frühstück, Mittag- oder Abendessen."
+        },
+        "recipe_id": {
+          "name": "Rezept-ID",
+          "description": "ID des Rezepts, z. B. aus der Suche."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Freitext, falls kein Rezept gewählt ist."
+        },
+        "servings": {
+          "name": "Portionen",
+          "description": "Standard: Haushaltsgröße."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Notiz zur Mahlzeit."
+        },
+        "cook_double": {
+          "name": "Doppelt kochen",
+          "description": "Doppelte Menge für Reste kochen."
+        },
+        "leftovers": {
+          "name": "Reste",
+          "description": "Reste einer früheren Mahlzeit mit demselben Rezept essen. Diese wird dann doppelt gekocht."
+        }
+      }
+    },
+    "clear_meal": {
+      "name": "Mahlzeit entfernen",
+      "description": "Entfernt eine Mahlzeit aus dem Essensplan.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Tag der Mahlzeit."
+        },
+        "slot": {
+          "name": "Mahlzeit",
+          "description": "Frühstück, Mittag- oder Abendessen."
+        }
+      }
+    },
+    "get_meal_plan": {
+      "name": "Essensplan abrufen",
+      "description": "Gibt die geplanten Mahlzeiten eines Zeitraums zurück.",
+      "fields": {
+        "start_date": {
+          "name": "Startdatum",
+          "description": "Erster Tag. Standard: heute."
+        },
+        "end_date": {
+          "name": "Enddatum",
+          "description": "Letzter Tag. Standard: sechs Tage nach dem Start."
+        }
+      }
+    },
+    "generate_shopping_list": {
+      "name": "Einkaufsliste erzeugen",
+      "description": "Erzeugt die Einkaufsliste aus dem Essensplan. Zuvor erzeugte Einträge werden ersetzt, eigene bleiben.",
+      "fields": {
+        "start_date": {
+          "name": "Startdatum",
+          "description": "Erster Tag. Standard: heute."
+        },
+        "end_date": {
+          "name": "Enddatum",
+          "description": "Letzter Tag. Standard: sechs Tage nach dem Start."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Gustl ist nicht eingerichtet oder nicht geladen."
+    },
+    "recipe_not_found": {
+      "message": "Rezept {recipe_id} gibt es nicht."
+    },
+    "meal_not_found": {
+      "message": "Mahlzeit {uid} gibt es nicht."
+    },
+    "item_not_found": {
+      "message": "Eintrag {uid} gibt es nicht."
+    },
+    "invalid_range": {
+      "message": "Das Enddatum liegt vor dem Startdatum."
+    },
+    "fetch_failed": {
+      "message": "Die Seite {url} konnte nicht geladen werden: {error}"
+    },
+    "no_recipe_found": {
+      "message": "Auf {url} wurde kein Rezept (schema.org/Recipe) gefunden."
+    },
+    "meal_needs_recipe_or_title": {
+      "message": "Bitte ein Rezept oder einen Titel angeben."
+    },
+    "no_leftovers_source": {
+      "message": "In den sieben Tagen davor gibt es keine Mahlzeit mit diesem Rezept, deren Reste es geben könnte."
+    }
+  }
+}

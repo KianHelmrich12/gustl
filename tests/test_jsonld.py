@@ -1,5 +1,6 @@
 """Tests for the schema.org/Recipe JSON-LD parser with fixtures of typical page structures."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -114,3 +115,54 @@ def test_no_recipe() -> None:
         parse_recipe_html(_load("no_recipe.html"))
     with pytest.raises(NoRecipeFoundError):
         parse_recipe_html("<html></html>")
+
+
+def _page(node: dict) -> str:
+    return f'<script type="application/ld+json">{json.dumps(node)}</script>'
+
+
+def test_edge_cases() -> None:
+    recipe = parse_recipe_html(
+        _page(
+            {
+                "@type": "Recipe",
+                "name": "Brot",
+                "recipeYield": ["ein Laib"],
+                "recipeIngredient": "500 g Mehl\n\n10 g Salz\n<b></b>",
+                "recipeInstructions": [{"@type": "HowToStep"}, "Kneten.", 42],
+                "image": [{"@type": "ImageObject"}, "relative.jpg"],
+                "nutrition": "viel",
+                "author": [{"name": "Bäckerin"}],
+            }
+        )
+    )
+    assert recipe.servings == 4  # default when the yield has no number
+    assert recipe.yield_text == "ein Laib"
+    assert [i.food for i in recipe.ingredients] == ["Mehl", "Salz"]
+    assert [s.text for s in recipe.steps] == ["Kneten."]
+    assert recipe.image_url is None
+    assert recipe.nutrition is None
+    assert recipe.source.name == "Bäckerin"
+
+    recipe = parse_recipe_html(
+        _page(
+            {
+                "@type": "Recipe",
+                "name": "X",
+                "recipeYield": "ein Blech",
+                "recipeIngredient": 5,
+            }
+        )
+    )
+    assert recipe.yield_text == "ein Blech"
+    assert recipe.ingredients == []
+    assert recipe.steps == []
+
+    recipe = parse_recipe_html(
+        _page({"@type": "Recipe", "name": "Y", "recipeYield": [], "keywords": 7})
+    )
+    assert recipe.yield_text is None
+    assert recipe.tags == []
+
+    with pytest.raises(NoRecipeFoundError):
+        parse_recipe_html(_page({"@type": "Recipe", "description": "ohne Namen"}))
