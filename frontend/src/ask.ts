@@ -9,6 +9,13 @@ interface ChatMessage {
   text: string;
 }
 
+interface AssistPipeline {
+  id: string;
+  name: string;
+  conversation_engine: string;
+  conversation_language: string;
+}
+
 interface ConversationResult {
   conversation_id: string | null;
   response: { speech?: { plain?: { speech?: string } } };
@@ -22,6 +29,8 @@ export class GustlAsk extends LitElement {
     chat: { type: Boolean },
     embedded: { type: Boolean, reflect: true },
     _chat: { state: true },
+    _pipelines: { state: true },
+    _pipeline: { state: true },
     _question: { state: true },
     _asking: { state: true },
     _have: { state: true },
@@ -40,6 +49,9 @@ export class GustlAsk extends LitElement {
   /** Inside a dashboard card: no boxes, no "show recipe". */
   declare embedded: boolean;
   declare _chat: ChatMessage[];
+  /** Assist pipelines; the chat uses the agent of the chosen one. */
+  declare _pipelines: AssistPipeline[];
+  declare _pipeline?: string;
   declare _question: string;
   declare _asking: boolean;
   declare _have: string;
@@ -51,6 +63,32 @@ export class GustlAsk extends LitElement {
   declare _error?: string;
 
   private _conversationId: string | null = null;
+  private _pipelinesLoaded = false;
+
+  protected willUpdate(): void {
+    if (this.chat && this.hass && !this._pipelinesLoaded) {
+      this._pipelinesLoaded = true;
+      this._loadPipelines();
+    }
+  }
+
+  /** Use the agent of the preferred Assist pipeline, not the built-in one. */
+  private async _loadPipelines(): Promise<void> {
+    try {
+      const result = await this.hass.callWS<{
+        pipelines: AssistPipeline[];
+        preferred_pipeline: string | null;
+      }>({ type: "assist_pipeline/pipeline/list" });
+      this._pipelines = result.pipelines;
+      this._pipeline = result.preferred_pipeline ?? result.pipelines[0]?.id;
+    } catch {
+      // Assist is not set up: the built-in agent answers.
+    }
+  }
+
+  private get _selected(): AssistPipeline | undefined {
+    return this._pipelines.find((p) => p.id === this._pipeline);
+  }
   /** The food at hand the shown suggestions were made for (empty: pantry). */
   private _asked: string[] = [];
 
@@ -59,6 +97,7 @@ export class GustlAsk extends LitElement {
     this.chat = true;
     this.embedded = false;
     this._chat = [];
+    this._pipelines = [];
     this._question = "";
     this._asking = false;
     this._have = "";
@@ -117,6 +156,21 @@ export class GustlAsk extends LitElement {
           <button class="primary" type="submit" ?disabled=${this._asking || !this._question.trim()}>
             <ha-icon icon="mdi:send"></ha-icon>${t("send")}
           </button>
+          ${this._pipelines.length > 1
+            ? html`<select
+                class="agent"
+                title=${t("assistant")}
+                .value=${this._pipeline ?? ""}
+                @change=${(e: Event) => {
+                  this._pipeline = (e.target as HTMLSelectElement).value;
+                  this._reset();
+                }}
+              >
+                ${this._pipelines.map(
+                  (p) => html`<option value=${p.id} ?selected=${p.id === this._pipeline}>${p.name}</option>`,
+                )}
+              </select>`
+            : nothing}
           ${this._chat.length
             ? html`<button type="button" class="flat" title=${t("new_chat")} @click=${this._reset}>
                 <ha-icon icon="mdi:refresh"></ha-icon>
@@ -297,7 +351,12 @@ export class GustlAsk extends LitElement {
         type: "conversation/process",
         text,
         conversation_id: this._conversationId,
-        language: this.hass.language,
+        ...(this._selected
+          ? {
+              agent_id: this._selected.conversation_engine,
+              language: this._selected.conversation_language,
+            }
+          : { language: this.hass.language }),
       });
       this._conversationId = result.conversation_id;
       const answer = result.response?.speech?.plain?.speech ?? "";
@@ -329,6 +388,14 @@ export class GustlAsk extends LitElement {
       }
       .nowrap {
         flex-wrap: nowrap;
+      }
+      select.agent {
+        max-width: 30%;
+        padding: 8px;
+        border-radius: 8px;
+        border: 1px solid var(--divider-color);
+        background: var(--card-background-color);
+        color: var(--primary-text-color);
       }
       .nowrap input {
         min-width: 0;

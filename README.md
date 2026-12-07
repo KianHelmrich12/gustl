@@ -366,6 +366,17 @@ pages are only fetched when you import them.
 - **"No AI task entity available":** set up an integration that provides an AI task entity and choose
   it as the preferred AI task entity in Home Assistant's settings, or in Gustl's options. Without AI, URL
   import with schema.org data, rule-based planning and everything else still works.
+- **The chat in the panel does not use my AI assistant (e.g. Google Gemini):** the chat uses
+  the agent of your **preferred** Assist pipeline (**Settings → Voice assistants**; the star marks
+  the preferred one), or the pipeline you pick next to the input. Make the pipeline with Gemini
+  the preferred one. So that the agent knows Gustl's recipes, plan, pantry and shopping list,
+  select **Device control** under **AI tools** in the agent's options and keep **Tools for Assist**
+  enabled in Gustl's options.
+- **"New ideas" says to set up an AI task entity although Gemini is set up:** ideas, AI
+  planning and imports use **AI Task**, not the conversation agent. Add the AI task service of
+  your provider (for Google Gemini: **Settings → Devices & services → Google Generative AI →
+  Add AI task**), then choose it as the data generation entity under **AI suggestions** in
+  Home Assistant's settings, or in Gustl's options.
 - **Import from a URL fails:** the page may block requests or have no recipe data; copy the
   recipe text and import it as text.
 - **The panel shows an old version after an update:** reload the browser (the bundle is cached
