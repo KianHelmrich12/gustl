@@ -4,6 +4,7 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -18,6 +19,8 @@ jobs:
         with:
           python-version: "3.14"
           enable-cache: true
+      - name: Versions agree
+        run: python3 scripts/version.py check
       - run: uv sync --group dev --locked
       - run: uv run ruff format --check .
       - run: uv run ruff check .
