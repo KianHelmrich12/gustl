@@ -12,15 +12,11 @@ rules:
     status: exempt
     comment: No third-party requirements.
   docs-actions: done
-  docs-conditions:
-    status: exempt
-    comment: No conditions yet.
+  docs-conditions: done
   docs-high-level-description: done
   docs-installation-instructions: done
   docs-removal-instructions: done
-  docs-triggers:
-    status: exempt
-    comment: No triggers yet.
+  docs-triggers: done
   entity-event-setup: done
   entity-unique-id: done
   has-entity-name: done

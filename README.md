@@ -199,14 +199,46 @@ Schritt", "Stell den Timer".
 If the AI task entity chosen in the options no longer exists, Gustl shows a repair issue and
 plans without AI until another entity is chosen.
 
+## Triggers and conditions
+
+In the automation editor Gustl offers its own triggers and conditions (search for "Gustl"):
+
+| Trigger | Fires | Variables (`trigger.…`) |
+|---|---|---|
+| `gustl.cooking_started` | when cooking mode starts | `recipe_id`, `recipe`, `servings`, `meal_uid` |
+| `gustl.cooking_step` | at every cooking step | `recipe`, `step`, `total_steps`, `text`, `duration_s`, `temperature_c` |
+| `gustl.cooking_finished` | when cooking mode ends; option `result`: any, cooked or cancelled | `recipe_id`, `recipe`, `cooked` |
+| `gustl.meal_starts_soon` | `minutes` (default 60) before a planned meal; option `slot` | `title`, `slot`, `start`, `recipe_id`, `meal` |
+| `gustl.pantry_item_expiring` | once a day at `time` (default 08:00) for every pantry item due in `days` days (default 1) | `summary`, `due`, `item` |
+
+| Condition | Passes when |
+|---|---|
+| `gustl.is_cooking` | cooking mode is active |
+| `gustl.meal_planned` | a meal is planned and not cooked yet; options `day` (today, tomorrow) and `slot` |
+
+Example: take the meat out of the freezer the evening before.
+
+```yaml
+triggers:
+  - trigger: gustl.meal_starts_soon
+    options:
+      slot: dinner
+      minutes: 1440
+actions:
+  - action: notify.mobile_app_phone
+    data:
+      message: "Morgen gibt es {{ trigger.title }} – an Auftauen denken?"
+```
+
 ## Events
 
 | Event | Data |
 |---|---|
 | `gustl_plan_updated` | `start_date`, `end_date` |
 | `gustl_shopping_list_generated` | `start_date`, `end_date`, `items` |
+| `gustl_cooking_started` | `recipe_id`, `recipe`, `servings`, `meal_uid` |
 | `gustl_cooking_step` | `recipe_id`, `recipe`, `step`, `total_steps`, `text`, `duration_s`, `temperature_c` |
-| `gustl_cooking_finished` | `recipe_id`, `name`, `cooked` |
+| `gustl_cooking_finished` | `recipe_id`, `recipe`, `name`, `cooked` |
 
 ### Kitchen appliances
 
