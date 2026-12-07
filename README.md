@@ -95,7 +95,8 @@ Gustl can be set up once per Home Assistant instance.
   appointments: an appointment shortly before a meal shortens the cooking time, one during the
   meal leaves leftovers or a free slot.
 - **Kitchen:** a script that runs at every cooking step (see below), whether checked-off
-  shopping items move into the pantry, and how many days ahead "expiring soon" looks.
+  shopping items move into the pantry, whether cooked recipes are taken out of the pantry, and
+  how many days ahead "expiring soon" looks.
 - **AI and Assist:** AI task entity used for AI features (empty = the preferred one from the
   Home Assistant settings) and whether Gustl offers its tools to Assist.
 
@@ -159,7 +160,8 @@ All actions are under the `gustl` domain. Most return data (`response_variable`)
 | `gustl.start_cooking` | Start cooking mode with `recipe_id`, with the meal at `date`/`slot`, or with the next planned meal. Optional `servings` (default: from the plan, doubled for "cook double"). |
 | `gustl.cooking_step` | Go to the `next`, `previous`, `first` or `last` step (`action`) or to step number `step`. |
 | `gustl.start_cooking_timer` | Start a timer for the current step (or step number `step`) with the time from its text. |
-| `gustl.finish_cooking` | End cooking mode. With `cooked: true` (default) the recipe is marked as cooked and the meal as done. |
+| `gustl.consume_pantry` | Take the ingredients of `recipe_id` (for `servings`, default: household size) out of the pantry. Only items with a quantity in a matching unit are reduced, items that reach zero are removed, the earliest best-before date goes first. `dry_run: true` only returns the changes. |
+| `gustl.finish_cooking` | End cooking mode. With `cooked: true` (default) the recipe is marked as cooked and the meal as done, and – if enabled in the options – its ingredients are taken out of the pantry. |
 
 Example: import a recipe and plan it for tomorrow.
 

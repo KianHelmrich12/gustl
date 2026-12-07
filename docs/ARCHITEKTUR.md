@@ -379,5 +379,7 @@ Umgesetzt sind die Phasen 1–5 mit diesen Abweichungen:
 | Event `gustl_cooking_step_changed` | `gustl_cooking_step` | kürzer |
 | Kochtimer neustartfest | `InMemoryTimerListEntity` | wie in Frage 4 für den Anfang vorgeschlagen |
 
-Noch nicht umgesetzt: `gustl.consume_pantry` (Vorrat nach dem Kochen abbuchen) und der Import von
-Mealie-/Tandoor-Exporten (`file`).
+`gustl.consume_pantry` bucht nur Einträge mit Menge in passender Einheit ab; nach dem Kochen geschieht das
+automatisch, wenn die Option „Nach dem Kochen abbuchen“ an ist (Standard: aus).
+
+Noch nicht umgesetzt: Import von Mealie-/Tandoor-Exporten (`file`).
