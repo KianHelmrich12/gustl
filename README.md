@@ -415,14 +415,13 @@ integration installs without a build step; CI checks that it is up to date.
 
 ### Releasing
 
-```bash
-python3 scripts/version.py set 0.3.0    # manifest, pyproject, uv.lock, package.json
-git commit -am "chore: release 0.3.0" && git push
-git tag v0.3.0 && git push origin v0.3.0
-```
+1. Raise the version: `python3 scripts/version.py set 0.3.0` (manifest, pyproject, uv.lock,
+   package.json), commit and merge to `main`.
+2. On GitHub, open **Actions → Release → Run workflow** on `main`. Alternatively push a tag:
+   `git tag v0.3.0 && git push origin v0.3.0`.
 
-The tag starts the release pipeline (`.github/workflows/release.yaml`): it checks that the tag
-matches the version, runs lint, types, tests, the frontend build and hassfest, and publishes a
+The release pipeline (`.github/workflows/release.yaml`) checks the version (and that it is not
+released yet), runs lint, types, tests, the frontend build and hassfest, and publishes a
 GitHub release with generated notes and `gustl.zip`. The Marketplace shows the new version
 within a few hours. Tags like `v0.3.0-beta.1` become pre-releases. Dependabot keeps actions,
 npm and Python dependencies up to date.
