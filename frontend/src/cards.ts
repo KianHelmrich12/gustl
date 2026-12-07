@@ -18,6 +18,7 @@ interface CardConfig {
   type: string;
   title?: string;
   days?: number;
+  chat?: boolean;
 }
 
 /** Shared plumbing: load the Gustl overview and keep it fresh. */
@@ -301,6 +302,34 @@ export class GustlCookingCard extends GustlCardBase {
               <ha-icon icon="mdi:check"></ha-icon>${t("finish")}
             </button>`}
       </div>
+    </ha-card>`;
+  }
+}
+
+/** "What can I cook?" on a dashboard, e.g. a kitchen tablet. */
+export class GustlAskCard extends GustlCardBase {
+  static getStubConfig() {
+    return { chat: true };
+  }
+
+  getCardSize(): number {
+    return 6;
+  }
+
+  protected render() {
+    if (!this._config) return nothing;
+    const t = localize(this.hass);
+    return html`<ha-card>
+      <div class="header">${this._config.title ?? t("ask")}</div>
+      ${this._error ? html`<div class="error">${this._error}</div>` : nothing}
+      ${this._data
+        ? html`<gustl-ask
+            embedded
+            .chat=${this._config.chat ?? true}
+            .hass=${this.hass}
+            .data=${this._data}
+          ></gustl-ask>`
+        : nothing}
     </ha-card>`;
   }
 }
