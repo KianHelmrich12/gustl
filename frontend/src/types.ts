@@ -95,6 +95,43 @@ export interface Overview {
   meals: Meal[];
   expiring: { summary: string; due: string | null }[];
   cooking: CookingState;
+  shopping: ShoppingEntry[];
+  aisles: string[];
+}
+
+export interface ShoppingEntry {
+  uid: string;
+  summary: string;
+  aisle: string;
+  done: boolean;
+  sources: string[];
+}
+
+export interface RecipeSuggestion {
+  recipe: string;
+  recipe_id: string;
+  total_minutes: number | null;
+  image_url: string | null;
+  uses: string[];
+  missing: string[];
+}
+
+export interface MealIdea {
+  name: string;
+  description: string | null;
+  servings: number;
+  total_minutes: number | null;
+  ingredients: string[];
+  steps: string[];
+  tags: string[];
+  uses: string[];
+  missing: string[];
+}
+
+export interface Suggestions {
+  available: string[];
+  recipes: RecipeSuggestion[];
+  ideas: MealIdea[];
 }
 
 export interface Timer {

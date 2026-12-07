@@ -1,0 +1,380 @@
+import { LitElement, css, html, nothing } from "lit";
+import { call, errorText, isoDate } from "./api";
+import { localize } from "./i18n";
+import { shared } from "./styles";
+import type { HomeAssistant, MealIdea, Overview, RecipeSuggestion, Suggestions } from "./types";
+
+interface ChatMessage {
+  from: "user" | "assistant";
+  text: string;
+}
+
+interface ConversationResult {
+  conversation_id: string | null;
+  response: { speech?: { plain?: { speech?: string } } };
+}
+
+/** "What can I cook?": a chat with Assist and suggestions from the pantry. */
+export class GustlAsk extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    data: { attribute: false },
+    _chat: { state: true },
+    _question: { state: true },
+    _asking: { state: true },
+    _have: { state: true },
+    _wishes: { state: true },
+    _result: { state: true },
+    _loading: { state: true },
+    _open: { state: true },
+    _note: { state: true },
+    _error: { state: true },
+  };
+
+  declare hass: HomeAssistant;
+  declare data: Overview;
+  declare _chat: ChatMessage[];
+  declare _question: string;
+  declare _asking: boolean;
+  declare _have: string;
+  declare _wishes: string;
+  declare _result?: Suggestions;
+  declare _loading: boolean;
+  declare _open?: string;
+  declare _note?: string;
+  declare _error?: string;
+
+  private _conversationId: string | null = null;
+  /** The food at hand the shown suggestions were made for (empty: pantry). */
+  private _asked: string[] = [];
+
+  constructor() {
+    super();
+    this._chat = [];
+    this._question = "";
+    this._asking = false;
+    this._have = "";
+    this._wishes = "";
+    this._loading = false;
+  }
+
+  protected render() {
+    const t = localize(this.hass);
+    return html`
+      ${this._error ? html`<div class="banner error">${this._error}</div>` : nothing}
+      ${this._note ? html`<div class="banner">${this._note}</div>` : nothing}
+      <section class="card chat">
+        <div class="messages">
+          ${this._chat.map(
+            (m) => html`<div class="message ${m.from}">${m.text}</div>`,
+          )}
+          ${this._asking ? html`<div class="message assistant muted">${t("thinking")}</div>` : nothing}
+        </div>
+        <form class="row" @submit=${this._ask}>
+          <input
+            class="grow"
+            .value=${this._question}
+            placeholder=${t("ask_placeholder")}
+            @input=${(e: Event) => (this._question = (e.target as HTMLInputElement).value)}
+          />
+          <button class="primary" type="submit" ?disabled=${this._asking || !this._question.trim()}>
+            <ha-icon icon="mdi:send"></ha-icon>${t("send")}
+          </button>
+          ${this._chat.length
+            ? html`<button type="button" class="flat" title=${t("new_chat")} @click=${this._reset}>
+                <ha-icon icon="mdi:refresh"></ha-icon>
+              </button>`
+            : nothing}
+        </form>
+        <div class="muted small">${t("chat_hint")}</div>
+      </section>
+
+      <section class="card">
+        <h3>${t("suggestions")}</h3>
+        <div class="row wrap">
+          <input
+            class="grow"
+            .value=${this._have}
+            placeholder=${t("at_hand")}
+            @input=${(e: Event) => (this._have = (e.target as HTMLInputElement).value)}
+          />
+          <input
+            class="grow"
+            .value=${this._wishes}
+            placeholder=${t("wishes")}
+            @input=${(e: Event) => (this._wishes = (e.target as HTMLInputElement).value)}
+          />
+          <button class="primary" ?disabled=${this._loading} @click=${this._suggest}>
+            <ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>
+            ${this._loading ? t("thinking") : t("suggest")}
+          </button>
+        </div>
+        ${this._result ? this._renderResult(this._result) : nothing}
+      </section>
+    `;
+  }
+
+  private _renderResult(result: Suggestions) {
+    const t = localize(this.hass);
+    return html`
+      ${result.available.length
+        ? html`<div class="muted small">${t("at_hand")}: ${result.available.join(", ")}</div>`
+        : nothing}
+      <h4>${t("from_recipes")}</h4>
+      ${result.recipes.length
+        ? html`<div class="grid">${result.recipes.map((r) => this._renderRecipe(r))}</div>`
+        : html`<p class="muted">${t("no_suggestions")}</p>`}
+      <h4>${t("ideas")}</h4>
+      ${result.ideas.length
+        ? html`<div class="grid">${result.ideas.map((i) => this._renderIdea(i))}</div>`
+        : html`<p class="muted">${t("no_ai_ideas")}</p>`}
+    `;
+  }
+
+  private _missing(missing: string[]) {
+    const t = localize(this.hass);
+    return missing.length
+      ? html`<div class="small"><b>${t("missing")}:</b> ${missing.join(", ")}</div>`
+      : html`<div class="small ok">✓ ${t("nothing_missing")}</div>`;
+  }
+
+  private _renderRecipe(r: RecipeSuggestion) {
+    const t = localize(this.hass);
+    const slot = this.data.settings.slots[this.data.settings.slots.length - 1] ?? "dinner";
+    return html`<div class="suggestion">
+      <div class="name">${r.recipe}</div>
+      <div class="small muted">
+        ${r.total_minutes ? t("minutes", { n: r.total_minutes }) + " · " : ""}${t("uses")}:
+        ${r.uses.join(", ")}
+      </div>
+      ${this._missing(r.missing)}
+      <div class="row wrap">
+        <button @click=${() => this._event("gustl-open-recipe", r.recipe_id)}>
+          <ha-icon icon="mdi:book-open-variant"></ha-icon>${t("show_recipe")}
+        </button>
+        <button
+          @click=${() =>
+            this._do(async () => {
+              await call(this.hass, "set_meal", { date: isoDate(new Date()), slot, recipe_id: r.recipe_id });
+              return t("planned", { n: 1 });
+            })}
+        >
+          <ha-icon icon="mdi:calendar-plus"></ha-icon>${t("plan_today")}
+        </button>
+        ${r.missing.length
+          ? html`<button
+              @click=${() =>
+                this._do(async () => {
+                  const res = await call<{ added: string[] }>(this.hass, "add_to_shopping_list", {
+                    recipe_id: r.recipe_id,
+                    ...(this._asked.length ? { ingredients: this._asked } : {}),
+                  });
+                  return t("added", { n: res.added.length });
+                })}
+            >
+              <ha-icon icon="mdi:cart-plus"></ha-icon>${t("add_missing")}
+            </button>`
+          : nothing}
+      </div>
+    </div>`;
+  }
+
+  private _renderIdea(idea: MealIdea) {
+    const t = localize(this.hass);
+    const open = this._open === idea.name;
+    return html`<div class="suggestion idea">
+      <div class="name">${idea.name}</div>
+      ${idea.description ? html`<div class="small">${idea.description}</div>` : nothing}
+      <div class="small muted">
+        ${idea.total_minutes ? t("minutes", { n: idea.total_minutes }) : ""}
+        ${idea.uses.length ? html` · ${t("uses")}: ${idea.uses.join(", ")}` : nothing}
+      </div>
+      ${this._missing(idea.missing)}
+      <button class="flat small" @click=${() => (this._open = open ? undefined : idea.name)}>
+        <ha-icon icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
+        ${t("ingredients")} & ${t("steps")}
+      </button>
+      ${open
+        ? html`<ul class="small">${idea.ingredients.map((i) => html`<li>${i}</li>`)}</ul>
+            <ol class="small">${idea.steps.map((s) => html`<li>${s}</li>`)}</ol>`
+        : nothing}
+      <div class="row wrap">
+        <button
+          @click=${() =>
+            this._do(async () => {
+              const res = await call<{ recipe: { id: string } }>(this.hass, "create_recipe", {
+                name: idea.name,
+                servings: idea.servings,
+                ingredients: idea.ingredients,
+                steps: idea.steps,
+                tags: idea.tags,
+                ...(idea.description ? { description: idea.description } : {}),
+                ...(idea.total_minutes ? { total_minutes: idea.total_minutes } : {}),
+              });
+              this._event("gustl-open-recipe", res.recipe.id);
+              return t("saved");
+            })}
+        >
+          <ha-icon icon="mdi:content-save-outline"></ha-icon>${t("save_recipe")}
+        </button>
+        ${idea.missing.length
+          ? html`<button
+              @click=${() =>
+                this._do(async () => {
+                  const res = await call<{ added: string[] }>(this.hass, "add_to_shopping_list", {
+                    items: idea.missing,
+                  });
+                  return t("added", { n: res.added.length });
+                })}
+            >
+              <ha-icon icon="mdi:cart-plus"></ha-icon>${t("add_missing")}
+            </button>`
+          : nothing}
+      </div>
+    </div>`;
+  }
+
+  private _event(name: string, detail: unknown) {
+    this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+  }
+
+  private async _do(action: () => Promise<string>) {
+    this._error = undefined;
+    this._note = undefined;
+    try {
+      this._note = await action();
+    } catch (err) {
+      this._error = errorText(err);
+    }
+  }
+
+  private _suggest = async () => {
+    this._loading = true;
+    this._error = undefined;
+    this._note = undefined;
+    const have = this._have
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    try {
+      this._asked = have;
+      this._result = await call<Suggestions>(this.hass, "suggest_meals", {
+        ...(have.length ? { ingredients: have } : {}),
+        ...(this._wishes.trim() ? { wishes: this._wishes.trim() } : {}),
+      });
+    } catch (err) {
+      this._error = errorText(err);
+    } finally {
+      this._loading = false;
+    }
+  };
+
+  private _ask = async (e: Event) => {
+    e.preventDefault();
+    const text = this._question.trim();
+    if (!text) return;
+    this._chat = [...this._chat, { from: "user", text }];
+    this._question = "";
+    this._asking = true;
+    this._error = undefined;
+    try {
+      const result = await this.hass.callWS<ConversationResult>({
+        type: "conversation/process",
+        text,
+        conversation_id: this._conversationId,
+        language: this.hass.language,
+      });
+      this._conversationId = result.conversation_id;
+      const answer = result.response?.speech?.plain?.speech ?? "";
+      this._chat = [...this._chat, { from: "assistant", text: answer || "…" }];
+    } catch (err) {
+      this._error = errorText(err);
+    } finally {
+      this._asking = false;
+    }
+  };
+
+  private _reset = () => {
+    this._chat = [];
+    this._conversationId = null;
+  };
+
+  static styles = [
+    shared,
+    css`
+      :host {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .banner {
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: var(--secondary-background-color);
+      }
+      .chat {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .messages {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 50vh;
+        overflow-y: auto;
+      }
+      .message {
+        padding: 8px 12px;
+        border-radius: 12px;
+        max-width: 80%;
+        white-space: pre-wrap;
+      }
+      .message.user {
+        align-self: flex-end;
+        background: var(--primary-color);
+        color: var(--text-primary-color, #fff);
+      }
+      .message.assistant {
+        align-self: flex-start;
+        background: var(--secondary-background-color);
+      }
+      .wrap {
+        flex-wrap: wrap;
+      }
+      .small {
+        font-size: 0.9em;
+      }
+      .ok {
+        color: var(--success-color, green);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 10px;
+      }
+      .suggestion {
+        border: 1px solid var(--divider-color);
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .idea {
+        border-style: dashed;
+      }
+      .name {
+        font-weight: 500;
+      }
+      h4 {
+        margin: 14px 0 6px;
+      }
+      ul,
+      ol {
+        margin: 0;
+        padding-left: 20px;
+      }
+    `,
+  ];
+}

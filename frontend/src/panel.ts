@@ -23,7 +23,14 @@ import type {
   Timer,
 } from "./types";
 
-type Tab = "week" | "recipes" | "cooking";
+type Tab = "week" | "recipes" | "ask" | "shopping" | "cooking";
+
+const TAB_ICONS: Record<Exclude<Tab, "cooking">, string> = {
+  week: "mdi:calendar-week",
+  recipes: "mdi:book-open-variant",
+  ask: "mdi:chat-question-outline",
+  shopping: "mdi:cart-outline",
+};
 
 interface PickerState {
   day: string;
@@ -187,6 +194,11 @@ export class GustlPanel extends LitElement {
     }
   }
 
+  private _onOpenRecipe = (e: CustomEvent<string>) => {
+    this._tab = "recipes";
+    this._run(() => this._openRecipe(e.detail));
+  };
+
   // ----- rendering -------------------------------------------------------
 
   protected render() {
@@ -197,19 +209,13 @@ export class GustlPanel extends LitElement {
         <ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>
         <div class="title">Gustl</div>
         <nav>
-          ${(["week", "recipes", "cooking"] as Tab[]).map(
+          ${(["week", "recipes", "ask", "shopping", "cooking"] as Tab[]).map(
             (tab) => html`<button
               class="tab ${this._tab === tab ? "active" : ""}"
               @click=${() => (this._tab = tab)}
             >
               <ha-icon
-                icon=${tab === "week"
-                  ? "mdi:calendar-week"
-                  : tab === "recipes"
-                    ? "mdi:book-open-variant"
-                    : cooking
-                      ? "mdi:pot-steam"
-                      : "mdi:chef-hat"}
+                icon=${tab === "cooking" ? (cooking ? "mdi:pot-steam" : "mdi:chef-hat") : TAB_ICONS[tab]}
               ></ha-icon>
               <span>${t(tab)}</span>
             </button>`,
@@ -225,7 +231,15 @@ export class GustlPanel extends LitElement {
             ? this._renderWeek(this._data)
             : this._tab === "recipes"
               ? this._renderRecipes(this._data)
-              : this._renderCooking(this._data)}
+              : this._tab === "ask"
+                ? html`<gustl-ask
+                    .hass=${this.hass}
+                    .data=${this._data}
+                    @gustl-open-recipe=${this._onOpenRecipe}
+                  ></gustl-ask>`
+                : this._tab === "shopping"
+                  ? html`<gustl-shopping .hass=${this.hass} .data=${this._data}></gustl-shopping>`
+                  : this._renderCooking(this._data)}
       </main>
       ${this._picker && this._data ? this._renderPicker(this._data, this._picker) : nothing}
     `;

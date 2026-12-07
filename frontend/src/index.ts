@@ -1,10 +1,14 @@
 import { GustlCookingCard, GustlMealPlanCard } from "./cards";
+import { GustlAsk } from "./ask";
 import { GustlPanel } from "./panel";
+import { GustlShopping } from "./shopping";
 
 const define = (name: string, element: CustomElementConstructor) => {
   if (!customElements.get(name)) customElements.define(name, element);
 };
 
+define("gustl-ask", GustlAsk);
+define("gustl-shopping", GustlShopping);
 define("gustl-panel", GustlPanel);
 define("gustl-meal-plan-card", GustlMealPlanCard);
 define("gustl-cooking-card", GustlCookingCard);

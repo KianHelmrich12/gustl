@@ -1,6 +1,6 @@
-var j=globalThis,B=j.ShadowRoot&&(j.ShadyCSS===void 0||j.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,te=Symbol(),ge=new WeakMap,D=class{constructor(e,t,s){if(this._$cssResult$=!0,s!==te)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o,t=this.t;if(B&&e===void 0){let s=t!==void 0&&t.length===1;s&&(e=ge.get(t)),e===void 0&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),s&&ge.set(t,e))}return e}toString(){return this.cssText}},ve=r=>new D(typeof r=="string"?r:r+"",void 0,te),x=(r,...e)=>{let t=r.length===1?r[0]:e.reduce((s,i,n)=>s+(o=>{if(o._$cssResult$===!0)return o.cssText;if(typeof o=="number")return o;throw Error("Value passed to 'css' function must be a 'css' function result: "+o+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(i)+r[n+1],r[0]);return new D(t,r,te)},fe=(r,e)=>{if(B)r.adoptedStyleSheets=e.map(t=>t instanceof CSSStyleSheet?t:t.styleSheet);else for(let t of e){let s=document.createElement("style"),i=j.litNonce;i!==void 0&&s.setAttribute("nonce",i),s.textContent=t.cssText,r.appendChild(s)}},se=B?r=>r:r=>r instanceof CSSStyleSheet?(e=>{let t="";for(let s of e.cssRules)t+=s.cssText;return ve(t)})(r):r;var{is:ze,defineProperty:Oe,getOwnPropertyDescriptor:Ne,getOwnPropertyNames:Le,getOwnPropertySymbols:Ue,getPrototypeOf:Ie}=Object,K=globalThis,$e=K.trustedTypes,We=$e?$e.emptyScript:"",je=K.reactiveElementPolyfillSupport,H=(r,e)=>r,ie={toAttribute(r,e){switch(e){case Boolean:r=r?We:null;break;case Object:case Array:r=r==null?r:JSON.stringify(r)}return r},fromAttribute(r,e){let t=r;switch(e){case Boolean:t=r!==null;break;case Number:t=r===null?null:Number(r);break;case Object:case Array:try{t=JSON.parse(r)}catch{t=null}}return t}},ye=(r,e)=>!ze(r,e),be={attribute:!0,type:String,converter:ie,reflect:!1,useDefault:!1,hasChanged:ye};Symbol.metadata??=Symbol("metadata"),K.litPropertyMetadata??=new WeakMap;var $=class extends HTMLElement{static addInitializer(e){this._$Ei(),(this.l??=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=be){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){let s=Symbol(),i=this.getPropertyDescriptor(e,s,t);i!==void 0&&Oe(this.prototype,e,i)}}static getPropertyDescriptor(e,t,s){let{get:i,set:n}=Ne(this.prototype,e)??{get(){return this[t]},set(o){this[t]=o}};return{get:i,set(o){let a=i?.call(this);n?.call(this,o),this.requestUpdate(e,a,s)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??be}static _$Ei(){if(this.hasOwnProperty(H("elementProperties")))return;let e=Ie(this);e.finalize(),e.l!==void 0&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(H("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(H("properties"))){let t=this.properties,s=[...Le(t),...Ue(t)];for(let i of s)this.createProperty(i,t[i])}let e=this[Symbol.metadata];if(e!==null){let t=litPropertyMetadata.get(e);if(t!==void 0)for(let[s,i]of t)this.elementProperties.set(s,i)}this._$Eh=new Map;for(let[t,s]of this.elementProperties){let i=this._$Eu(t,s);i!==void 0&&this._$Eh.set(i,t)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){let t=[];if(Array.isArray(e)){let s=new Set(e.flat(1/0).reverse());for(let i of s)t.unshift(se(i))}else e!==void 0&&t.push(se(e));return t}static _$Eu(e,t){let s=t.attribute;return s===!1?void 0:typeof s=="string"?s:typeof e=="string"?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(e=>e(this))}addController(e){(this._$EO??=new Set).add(e),this.renderRoot!==void 0&&this.isConnected&&e.hostConnected?.()}removeController(e){this._$EO?.delete(e)}_$E_(){let e=new Map,t=this.constructor.elementProperties;for(let s of t.keys())this.hasOwnProperty(s)&&(e.set(s,this[s]),delete this[s]);e.size>0&&(this._$Ep=e)}createRenderRoot(){let e=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return fe(e,this.constructor.elementStyles),e}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(e=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this._$EO?.forEach(e=>e.hostDisconnected?.())}attributeChangedCallback(e,t,s){this._$AK(e,s)}_$ET(e,t){let s=this.constructor.elementProperties.get(e),i=this.constructor._$Eu(e,s);if(i!==void 0&&s.reflect===!0){let n=(s.converter?.toAttribute!==void 0?s.converter:ie).toAttribute(t,s.type);this._$Em=e,n==null?this.removeAttribute(i):this.setAttribute(i,n),this._$Em=null}}_$AK(e,t){let s=this.constructor,i=s._$Eh.get(e);if(i!==void 0&&this._$Em!==i){let n=s.getPropertyOptions(i),o=typeof n.converter=="function"?{fromAttribute:n.converter}:n.converter?.fromAttribute!==void 0?n.converter:ie;this._$Em=i;let a=o.fromAttribute(t,n.type);this[i]=a??this._$Ej?.get(i)??a,this._$Em=null}}requestUpdate(e,t,s,i=!1,n){if(e!==void 0){let o=this.constructor;if(i===!1&&(n=this[e]),s??=o.getPropertyOptions(e),!((s.hasChanged??ye)(n,t)||s.useDefault&&s.reflect&&n===this._$Ej?.get(e)&&!this.hasAttribute(o._$Eu(e,s))))return;this.C(e,t,s)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(e,t,{useDefault:s,reflect:i,wrapped:n},o){s&&!(this._$Ej??=new Map).has(e)&&(this._$Ej.set(e,o??t??this[e]),n!==!0||o!==void 0)||(this._$AL.has(e)||(this.hasUpdated||s||(t=void 0),this._$AL.set(e,t)),i===!0&&this._$Em!==e&&(this._$Eq??=new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(t){Promise.reject(t)}let e=this.scheduleUpdate();return e!=null&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[i,n]of this._$Ep)this[i]=n;this._$Ep=void 0}let s=this.constructor.elementProperties;if(s.size>0)for(let[i,n]of s){let{wrapped:o}=n,a=this[i];o!==!0||this._$AL.has(i)||a===void 0||this.C(i,void 0,n,a)}}let e=!1,t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),this._$EO?.forEach(s=>s.hostUpdate?.()),this.update(t)):this._$EM()}catch(s){throw e=!1,this._$EM(),s}e&&this._$AE(t)}willUpdate(e){}_$AE(e){this._$EO?.forEach(t=>t.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&=this._$Eq.forEach(t=>this._$ET(t,this[t])),this._$EM()}updated(e){}firstUpdated(e){}};$.elementStyles=[],$.shadowRootOptions={mode:"open"},$[H("elementProperties")]=new Map,$[H("finalized")]=new Map,je?.({ReactiveElement:$}),(K.reactiveElementVersions??=[]).push("2.1.2");var de=globalThis,we=r=>r,q=de.trustedTypes,xe=q?q.createPolicy("lit-html",{createHTML:r=>r}):void 0,Te="$lit$",w=`lit$${Math.random().toFixed(9).slice(2)}$`,Pe="?"+w,Be=`<${Pe}>`,S=document,z=()=>S.createComment(""),O=r=>r===null||typeof r!="object"&&typeof r!="function",he=Array.isArray,Ke=r=>he(r)||typeof r?.[Symbol.iterator]=="function",re=`[ 	
-\f\r]`,M=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,ke=/-->/g,Ae=/>/g,k=RegExp(`>|${re}(?:([^\\s"'>=/]+)(${re}*=${re}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`,"g"),Se=/'/g,Ee=/"/g,Re=/^(?:script|style|textarea|title)$/i,pe=r=>(e,...t)=>({_$litType$:r,strings:e,values:t}),c=pe(1),rt=pe(2),nt=pe(3),E=Symbol.for("lit-noChange"),d=Symbol.for("lit-nothing"),Ce=new WeakMap,A=S.createTreeWalker(S,129);function De(r,e){if(!he(r)||!r.hasOwnProperty("raw"))throw Error("invalid template strings array");return xe!==void 0?xe.createHTML(e):e}var qe=(r,e)=>{let t=r.length-1,s=[],i,n=e===2?"<svg>":e===3?"<math>":"",o=M;for(let a=0;a<t;a++){let l=r[a],h,p,u=-1,f=0;for(;f<l.length&&(o.lastIndex=f,p=o.exec(l),p!==null);)f=o.lastIndex,o===M?p[1]==="!--"?o=ke:p[1]!==void 0?o=Ae:p[2]!==void 0?(Re.test(p[2])&&(i=RegExp("</"+p[2],"g")),o=k):p[3]!==void 0&&(o=k):o===k?p[0]===">"?(o=i??M,u=-1):p[1]===void 0?u=-2:(u=o.lastIndex-p[2].length,h=p[1],o=p[3]===void 0?k:p[3]==='"'?Ee:Se):o===Ee||o===Se?o=k:o===ke||o===Ae?o=M:(o=k,i=void 0);let y=o===k&&r[a+1].startsWith("/>")?" ":"";n+=o===M?l+Be:u>=0?(s.push(h),l.slice(0,u)+Te+l.slice(u)+w+y):l+w+(u===-2?a:y)}return[De(r,n+(r[t]||"<?>")+(e===2?"</svg>":e===3?"</math>":"")),s]},N=class r{constructor({strings:e,_$litType$:t},s){let i;this.parts=[];let n=0,o=0,a=e.length-1,l=this.parts,[h,p]=qe(e,t);if(this.el=r.createElement(h,s),A.currentNode=this.el.content,t===2||t===3){let u=this.el.content.firstChild;u.replaceWith(...u.childNodes)}for(;(i=A.nextNode())!==null&&l.length<a;){if(i.nodeType===1){if(i.hasAttributes())for(let u of i.getAttributeNames())if(u.endsWith(Te)){let f=p[o++],y=i.getAttribute(u).split(w),W=/([.?@])?(.*)/.exec(f);l.push({type:1,index:n,name:W[2],strings:y,ctor:W[1]==="."?oe:W[1]==="?"?ae:W[1]==="@"?ce:P}),i.removeAttribute(u)}else u.startsWith(w)&&(l.push({type:6,index:n}),i.removeAttribute(u));if(Re.test(i.tagName)){let u=i.textContent.split(w),f=u.length-1;if(f>0){i.textContent=q?q.emptyScript:"";for(let y=0;y<f;y++)i.append(u[y],z()),A.nextNode(),l.push({type:2,index:++n});i.append(u[f],z())}}}else if(i.nodeType===8)if(i.data===Pe)l.push({type:2,index:n});else{let u=-1;for(;(u=i.data.indexOf(w,u+1))!==-1;)l.push({type:7,index:n}),u+=w.length-1}n++}}static createElement(e,t){let s=S.createElement("template");return s.innerHTML=e,s}};function T(r,e,t=r,s){if(e===E)return e;let i=s!==void 0?t._$Co?.[s]:t._$Cl,n=O(e)?void 0:e._$litDirective$;return i?.constructor!==n&&(i?._$AO?.(!1),n===void 0?i=void 0:(i=new n(r),i._$AT(r,t,s)),s!==void 0?(t._$Co??=[])[s]=i:t._$Cl=i),i!==void 0&&(e=T(r,i._$AS(r,e.values),i,s)),e}var ne=class{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){let{el:{content:t},parts:s}=this._$AD,i=(e?.creationScope??S).importNode(t,!0);A.currentNode=i;let n=A.nextNode(),o=0,a=0,l=s[0];for(;l!==void 0;){if(o===l.index){let h;l.type===2?h=new L(n,n.nextSibling,this,e):l.type===1?h=new l.ctor(n,l.name,l.strings,this,e):l.type===6&&(h=new le(n,this,e)),this._$AV.push(h),l=s[++a]}o!==l?.index&&(n=A.nextNode(),o++)}return A.currentNode=S,i}p(e){let t=0;for(let s of this._$AV)s!==void 0&&(s.strings!==void 0?(s._$AI(e,s,t),t+=s.strings.length-2):s._$AI(e[t])),t++}},L=class r{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(e,t,s,i){this.type=2,this._$AH=d,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=s,this.options=i,this._$Cv=i?.isConnected??!0}get parentNode(){let e=this._$AA.parentNode,t=this._$AM;return t!==void 0&&e?.nodeType===11&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=T(this,e,t),O(e)?e===d||e==null||e===""?(this._$AH!==d&&this._$AR(),this._$AH=d):e!==this._$AH&&e!==E&&this._(e):e._$litType$!==void 0?this.$(e):e.nodeType!==void 0?this.T(e):Ke(e)?this.k(e):this._(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==d&&O(this._$AH)?this._$AA.nextSibling.data=e:this.T(S.createTextNode(e)),this._$AH=e}$(e){let{values:t,_$litType$:s}=e,i=typeof s=="number"?this._$AC(e):(s.el===void 0&&(s.el=N.createElement(De(s.h,s.h[0]),this.options)),s);if(this._$AH?._$AD===i)this._$AH.p(t);else{let n=new ne(i,this),o=n.u(this.options);n.p(t),this.T(o),this._$AH=n}}_$AC(e){let t=Ce.get(e.strings);return t===void 0&&Ce.set(e.strings,t=new N(e)),t}k(e){he(this._$AH)||(this._$AH=[],this._$AR());let t=this._$AH,s,i=0;for(let n of e)i===t.length?t.push(s=new r(this.O(z()),this.O(z()),this,this.options)):s=t[i],s._$AI(n),i++;i<t.length&&(this._$AR(s&&s._$AB.nextSibling,i),t.length=i)}_$AR(e=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);e!==this._$AB;){let s=we(e).nextSibling;we(e).remove(),e=s}}setConnected(e){this._$AM===void 0&&(this._$Cv=e,this._$AP?.(e))}},P=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,s,i,n){this.type=1,this._$AH=d,this._$AN=void 0,this.element=e,this.name=t,this._$AM=i,this.options=n,s.length>2||s[0]!==""||s[1]!==""?(this._$AH=Array(s.length-1).fill(new String),this.strings=s):this._$AH=d}_$AI(e,t=this,s,i){let n=this.strings,o=!1;if(n===void 0)e=T(this,e,t,0),o=!O(e)||e!==this._$AH&&e!==E,o&&(this._$AH=e);else{let a=e,l,h;for(e=n[0],l=0;l<n.length-1;l++)h=T(this,a[s+l],t,l),h===E&&(h=this._$AH[l]),o||=!O(h)||h!==this._$AH[l],h===d?e=d:e!==d&&(e+=(h??"")+n[l+1]),this._$AH[l]=h}o&&!i&&this.j(e)}j(e){e===d?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e??"")}},oe=class extends P{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===d?void 0:e}},ae=class extends P{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==d)}},ce=class extends P{constructor(e,t,s,i,n){super(e,t,s,i,n),this.type=5}_$AI(e,t=this){if((e=T(this,e,t,0)??d)===E)return;let s=this._$AH,i=e===d&&s!==d||e.capture!==s.capture||e.once!==s.once||e.passive!==s.passive,n=e!==d&&(s===d||i);i&&this.element.removeEventListener(this.name,this,s),n&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){typeof this._$AH=="function"?this._$AH.call(this.options?.host??this.element,e):this._$AH.handleEvent(e)}},le=class{constructor(e,t,s){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=s}get _$AU(){return this._$AM._$AU}_$AI(e){T(this,e)}};var Ve=de.litHtmlPolyfillSupport;Ve?.(N,L),(de.litHtmlVersions??=[]).push("3.3.3");var He=(r,e,t)=>{let s=t?.renderBefore??e,i=s._$litPart$;if(i===void 0){let n=t?.renderBefore??null;s._$litPart$=i=new L(e.insertBefore(z(),n),n,void 0,t??{})}return i._$AI(r),i};var ue=globalThis,v=class extends ${constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){let t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=He(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return E}};v._$litElement$=!0,v.finalized=!0,ue.litElementHydrateSupport?.({LitElement:v});var Fe=ue.litElementPolyfillSupport;Fe?.({LitElement:v});(ue.litElementVersions??=[]).push("4.2.2");var Ge="gustl";function g(r){let e=t=>String(t).padStart(2,"0");return`${r.getFullYear()}-${e(r.getMonth()+1)}-${e(r.getDate())}`}function R(r,e){let t=new Date(r);return t.setDate(t.getDate()+e),t}function me(r){let[e,t,s]=r.split("-").map(Number);return new Date(e,t-1,s)}var V=(r,e,t=7)=>r.callWS({type:"gustl/overview",start_date:e,days:t}),Me=(r,e,t)=>r.callWS({type:"gustl/recipe",recipe_id:e,...t?{servings:t}:{}});async function _(r,e,t={},s=!0){return(await r.callService(Ge,e,t,void 0,!1,s))?.response}function F(r,e){return r.connection.subscribeMessage(t=>e(t.changed),{type:"gustl/subscribe"})}function G(r,e,t){let s=[];return r.connection.subscribeMessage(i=>{i.type==="timers"?s=i.timers:i.event_type==="removed"?s=s.filter(n=>n.timer_id!==i.timer.timer_id):s=[...s.filter(n=>n.timer_id!==i.timer.timer_id),i.timer],t(s)},{type:"timer_list/item/subscribe",entity_id:e})}function Z(r,e=Date.now()){return r.status==="active"&&r.finishes_at?Math.max(0,(Date.parse(r.finishes_at)-e)/1e3):r.status==="paused"&&r.paused_remaining!==null?r.paused_remaining:0}function C(r){let e=Math.ceil(r),t=Math.floor(e/3600),s=Math.floor(e%3600/60),i=e%60,n=String(s).padStart(t?2:1,"0");return`${t?`${t}:`:""}${n}:${String(i).padStart(2,"0")}`}function b(r){return r&&typeof r=="object"&&"message"in r?String(r.message):String(r)}var Ze={week:"Woche",recipes:"Rezepte",cooking:"Kochen",breakfast:"Fr\xFChst\xFCck",lunch:"Mittagessen",dinner:"Abendessen",previous_week:"Vorherige Woche",next_week:"N\xE4chste Woche",today:"Heute",plan_week:"Woche planen",wishes:"W\xFCnsche (optional), z. B. \u201Emehr Fisch, Freitag Pizza\u201C",replan:"Geplante Mahlzeiten ersetzen",plan:"Planen",planning:"Plane \u2026",shopping_list:"Einkaufsliste erzeugen",shopping_done:"Einkaufsliste erstellt: {n} Eintr\xE4ge",planned:"{n} Mahlzeiten geplant",unfilled:"{n} Mahlzeiten konnten nicht geplant werden.",add_meal:"Mahlzeit hinzuf\xFCgen",choose_recipe:"Rezept w\xE4hlen",or_free_text:"\u2026 oder Freitext",save:"Speichern",cancel:"Abbrechen",remove:"Entfernen",cook:"Kochen",leftovers:"Reste",cook_double:"doppelt",cooked:"gekocht",search:"Suchen",no_recipes:"Noch keine Rezepte. Importiere eins \xFCber eine URL, aus Text oder lege es selbst an.",import:"Importieren",import_hint:"Rezept-URL oder Rezepttext",importing:"Importiere \u2026",new_recipe:"Neues Rezept",name:"Name",servings:"Portionen",ingredients:"Zutaten",ingredients_hint:"Eine Zutat pro Zeile, z. B. \u201E200 g Mehl\u201C",steps:"Zubereitung",steps_hint:"Ein Schritt pro Zeile",total_minutes:"Gesamtzeit (Minuten)",tags:"Schlagw\xF6rter (mit Komma getrennt)",delete:"L\xF6schen",delete_confirm:"Rezept \u201E{name}\u201C l\xF6schen?",back:"Zur\xFCck",minutes:"{n} Min.",source:"Quelle",start_cooking:"Kochen starten",not_cooking:"Gerade wird nichts gekocht.",todays_meals:"Heute geplant",step_of:"Schritt {n} von {total}",previous:"Zur\xFCck",next:"Weiter",start_timer:"Timer {time}",finish:"Fertig",stop:"Abbrechen",timers:"Timer",expiring:"Bald ablaufend",ago_never:"noch nie gekocht",error:"Fehler",next_meal:"N\xE4chste Mahlzeit",nothing_planned:"Nichts geplant",card_days:"Tage"},Je={week:"Week",recipes:"Recipes",cooking:"Cooking",breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner",previous_week:"Previous week",next_week:"Next week",today:"Today",plan_week:"Plan week",wishes:'Wishes (optional), e.g. "more fish, pizza on Friday"',replan:"Replace planned meals",plan:"Plan",planning:"Planning \u2026",shopping_list:"Generate shopping list",shopping_done:"Shopping list created: {n} items",planned:"{n} meals planned",unfilled:"{n} meals could not be planned.",add_meal:"Add meal",choose_recipe:"Choose recipe",or_free_text:"\u2026 or free text",save:"Save",cancel:"Cancel",remove:"Remove",cook:"Cook",leftovers:"Leftovers",cook_double:"double",cooked:"cooked",search:"Search",no_recipes:"No recipes yet. Import one from a URL or text, or create it yourself.",import:"Import",import_hint:"Recipe URL or recipe text",importing:"Importing \u2026",new_recipe:"New recipe",name:"Name",servings:"Servings",ingredients:"Ingredients",ingredients_hint:'One ingredient per line, e.g. "200 g flour"',steps:"Preparation",steps_hint:"One step per line",total_minutes:"Total time (minutes)",tags:"Tags (comma separated)",delete:"Delete",delete_confirm:'Delete the recipe "{name}"?',back:"Back",minutes:"{n} min",source:"Source",start_cooking:"Start cooking",not_cooking:"Nothing is being cooked.",todays_meals:"Planned today",step_of:"Step {n} of {total}",previous:"Back",next:"Next",start_timer:"Timer {time}",finish:"Done",stop:"Cancel",timers:"Timers",expiring:"Expiring soon",ago_never:"never cooked",error:"Error",next_meal:"Next meal",nothing_planned:"Nothing planned",card_days:"Days"};function m(r){let e=r?.language?.startsWith("de")?Ze:Je;return(t,s={})=>e[t].replace(/\{(\w+)\}/g,(i,n)=>String(s[n]??""))}function U(r,e,t="short"){return e.toLocaleDateString(r.language,{weekday:t,day:"numeric",month:"numeric"})}var J=x`
+var Z=globalThis,Y=Z.ShadowRoot&&(Z.ShadyCSS===void 0||Z.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,fe=Symbol(),Pe=new WeakMap,U=class{constructor(t,e,s){if(this._$cssResult$=!0,s!==fe)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e}get styleSheet(){let t=this.o,e=this.t;if(Y&&t===void 0){let s=e!==void 0&&e.length===1;s&&(t=Pe.get(e)),t===void 0&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),s&&Pe.set(e,t))}return t}toString(){return this.cssText}},De=n=>new U(typeof n=="string"?n:n+"",void 0,fe),x=(n,...t)=>{let e=n.length===1?n[0]:t.reduce((s,i,r)=>s+(a=>{if(a._$cssResult$===!0)return a.cssText;if(typeof a=="number")return a;throw Error("Value passed to 'css' function must be a 'css' function result: "+a+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(i)+n[r+1],n[0]);return new U(e,n,fe)},Me=(n,t)=>{if(Y)n.adoptedStyleSheets=t.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(let e of t){let s=document.createElement("style"),i=Z.litNonce;i!==void 0&&s.setAttribute("nonce",i),s.textContent=e.cssText,n.appendChild(s)}},$e=Y?n=>n:n=>n instanceof CSSStyleSheet?(t=>{let e="";for(let s of t.cssRules)e+=s.cssText;return De(e)})(n):n;var{is:it,defineProperty:nt,getOwnPropertyDescriptor:rt,getOwnPropertyNames:at,getOwnPropertySymbols:ot,getPrototypeOf:ct}=Object,J=globalThis,He=J.trustedTypes,lt=He?He.emptyScript:"",dt=J.reactiveElementPolyfillSupport,B=(n,t)=>n,be={toAttribute(n,t){switch(t){case Boolean:n=n?lt:null;break;case Object:case Array:n=n==null?n:JSON.stringify(n)}return n},fromAttribute(n,t){let e=n;switch(t){case Boolean:e=n!==null;break;case Number:e=n===null?null:Number(n);break;case Object:case Array:try{e=JSON.parse(n)}catch{e=null}}return e}},Oe=(n,t)=>!it(n,t),ze={attribute:!0,type:String,converter:be,reflect:!1,useDefault:!1,hasChanged:Oe};Symbol.metadata??=Symbol("metadata"),J.litPropertyMetadata??=new WeakMap;var A=class extends HTMLElement{static addInitializer(t){this._$Ei(),(this.l??=[]).push(t)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(t,e=ze){if(e.state&&(e.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(t)&&((e=Object.create(e)).wrapped=!0),this.elementProperties.set(t,e),!e.noAccessor){let s=Symbol(),i=this.getPropertyDescriptor(t,s,e);i!==void 0&&nt(this.prototype,t,i)}}static getPropertyDescriptor(t,e,s){let{get:i,set:r}=rt(this.prototype,t)??{get(){return this[e]},set(a){this[e]=a}};return{get:i,set(a){let l=i?.call(this);r?.call(this,a),this.requestUpdate(t,l,s)},configurable:!0,enumerable:!0}}static getPropertyOptions(t){return this.elementProperties.get(t)??ze}static _$Ei(){if(this.hasOwnProperty(B("elementProperties")))return;let t=ct(this);t.finalize(),t.l!==void 0&&(this.l=[...t.l]),this.elementProperties=new Map(t.elementProperties)}static finalize(){if(this.hasOwnProperty(B("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(B("properties"))){let e=this.properties,s=[...at(e),...ot(e)];for(let i of s)this.createProperty(i,e[i])}let t=this[Symbol.metadata];if(t!==null){let e=litPropertyMetadata.get(t);if(e!==void 0)for(let[s,i]of e)this.elementProperties.set(s,i)}this._$Eh=new Map;for(let[e,s]of this.elementProperties){let i=this._$Eu(e,s);i!==void 0&&this._$Eh.set(i,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(t){let e=[];if(Array.isArray(t)){let s=new Set(t.flat(1/0).reverse());for(let i of s)e.unshift($e(i))}else t!==void 0&&e.push($e(t));return e}static _$Eu(t,e){let s=e.attribute;return s===!1?void 0:typeof s=="string"?s:typeof t=="string"?t.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(t=>this.enableUpdating=t),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(t=>t(this))}addController(t){(this._$EO??=new Set).add(t),this.renderRoot!==void 0&&this.isConnected&&t.hostConnected?.()}removeController(t){this._$EO?.delete(t)}_$E_(){let t=new Map,e=this.constructor.elementProperties;for(let s of e.keys())this.hasOwnProperty(s)&&(t.set(s,this[s]),delete this[s]);t.size>0&&(this._$Ep=t)}createRenderRoot(){let t=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return Me(t,this.constructor.elementStyles),t}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(t=>t.hostConnected?.())}enableUpdating(t){}disconnectedCallback(){this._$EO?.forEach(t=>t.hostDisconnected?.())}attributeChangedCallback(t,e,s){this._$AK(t,s)}_$ET(t,e){let s=this.constructor.elementProperties.get(t),i=this.constructor._$Eu(t,s);if(i!==void 0&&s.reflect===!0){let r=(s.converter?.toAttribute!==void 0?s.converter:be).toAttribute(e,s.type);this._$Em=t,r==null?this.removeAttribute(i):this.setAttribute(i,r),this._$Em=null}}_$AK(t,e){let s=this.constructor,i=s._$Eh.get(t);if(i!==void 0&&this._$Em!==i){let r=s.getPropertyOptions(i),a=typeof r.converter=="function"?{fromAttribute:r.converter}:r.converter?.fromAttribute!==void 0?r.converter:be;this._$Em=i;let l=a.fromAttribute(e,r.type);this[i]=l??this._$Ej?.get(i)??l,this._$Em=null}}requestUpdate(t,e,s,i=!1,r){if(t!==void 0){let a=this.constructor;if(i===!1&&(r=this[t]),s??=a.getPropertyOptions(t),!((s.hasChanged??Oe)(r,e)||s.useDefault&&s.reflect&&r===this._$Ej?.get(t)&&!this.hasAttribute(a._$Eu(t,s))))return;this.C(t,e,s)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(t,e,{useDefault:s,reflect:i,wrapped:r},a){s&&!(this._$Ej??=new Map).has(t)&&(this._$Ej.set(t,a??e??this[t]),r!==!0||a!==void 0)||(this._$AL.has(t)||(this.hasUpdated||s||(e=void 0),this._$AL.set(t,e)),i===!0&&this._$Em!==t&&(this._$Eq??=new Set).add(t))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}let t=this.scheduleUpdate();return t!=null&&await t,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[i,r]of this._$Ep)this[i]=r;this._$Ep=void 0}let s=this.constructor.elementProperties;if(s.size>0)for(let[i,r]of s){let{wrapped:a}=r,l=this[i];a!==!0||this._$AL.has(i)||l===void 0||this.C(i,void 0,r,l)}}let t=!1,e=this._$AL;try{t=this.shouldUpdate(e),t?(this.willUpdate(e),this._$EO?.forEach(s=>s.hostUpdate?.()),this.update(e)):this._$EM()}catch(s){throw t=!1,this._$EM(),s}t&&this._$AE(e)}willUpdate(t){}_$AE(t){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(t)),this.updated(t)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(t){return!0}update(t){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(t){}firstUpdated(t){}};A.elementStyles=[],A.shadowRootOptions={mode:"open"},A[B("elementProperties")]=new Map,A[B("finalized")]=new Map,dt?.({ReactiveElement:A}),(J.reactiveElementVersions??=[]).push("2.1.2");var we=globalThis,Ie=n=>n,Q=we.trustedTypes,Le=Q?Q.createPolicy("lit-html",{createHTML:n=>n}):void 0,xe="$lit$",E=`lit$${Math.random().toFixed(9).slice(2)}$`,ke="?"+E,ht=`<${ke}>`,D=document,j=()=>D.createComment(""),V=n=>n===null||typeof n!="object"&&typeof n!="function",Ae=Array.isArray,Ve=n=>Ae(n)||typeof n?.[Symbol.iterator]=="function",ye=`[ 	
+\f\r]`,W=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,Ne=/-->/g,Ue=/>/g,R=RegExp(`>|${ye}(?:([^\\s"'>=/]+)(${ye}*=${ye}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`,"g"),Be=/'/g,We=/"/g,qe=/^(?:script|style|textarea|title)$/i,Ee=n=>(t,...e)=>({_$litType$:n,strings:t,values:e}),o=Ee(1),St=Ee(2),Tt=Ee(3),b=Symbol.for("lit-noChange"),d=Symbol.for("lit-nothing"),je=new WeakMap,P=D.createTreeWalker(D,129);function Fe(n,t){if(!Ae(n)||!n.hasOwnProperty("raw"))throw Error("invalid template strings array");return Le!==void 0?Le.createHTML(t):t}var Ke=(n,t)=>{let e=n.length-1,s=[],i,r=t===2?"<svg>":t===3?"<math>":"",a=W;for(let l=0;l<e;l++){let c=n[l],h,m,p=-1,_=0;for(;_<c.length&&(a.lastIndex=_,m=a.exec(c),m!==null);)_=a.lastIndex,a===W?m[1]==="!--"?a=Ne:m[1]!==void 0?a=Ue:m[2]!==void 0?(qe.test(m[2])&&(i=RegExp("</"+m[2],"g")),a=R):m[3]!==void 0&&(a=R):a===R?m[0]===">"?(a=i??W,p=-1):m[1]===void 0?p=-2:(p=a.lastIndex-m[2].length,h=m[1],a=m[3]===void 0?R:m[3]==='"'?We:Be):a===We||a===Be?a=R:a===Ne||a===Ue?a=W:(a=R,i=void 0);let u=a===R&&n[l+1].startsWith("/>")?" ":"";r+=a===W?c+ht:p>=0?(s.push(h),c.slice(0,p)+xe+c.slice(p)+E+u):c+E+(p===-2?l:u)}return[Fe(n,r+(n[e]||"<?>")+(t===2?"</svg>":t===3?"</math>":"")),s]},q=class n{constructor({strings:t,_$litType$:e},s){let i;this.parts=[];let r=0,a=0,l=t.length-1,c=this.parts,[h,m]=Ke(t,e);if(this.el=n.createElement(h,s),P.currentNode=this.el.content,e===2||e===3){let p=this.el.content.firstChild;p.replaceWith(...p.childNodes)}for(;(i=P.nextNode())!==null&&c.length<l;){if(i.nodeType===1){if(i.hasAttributes())for(let p of i.getAttributeNames())if(p.endsWith(xe)){let _=m[a++],u=i.getAttribute(p).split(E),f=/([.?@])?(.*)/.exec(_);c.push({type:1,index:r,name:f[2],strings:u,ctor:f[1]==="."?ee:f[1]==="?"?te:f[1]==="@"?se:H}),i.removeAttribute(p)}else p.startsWith(E)&&(c.push({type:6,index:r}),i.removeAttribute(p));if(qe.test(i.tagName)){let p=i.textContent.split(E),_=p.length-1;if(_>0){i.textContent=Q?Q.emptyScript:"";for(let u=0;u<_;u++)i.append(p[u],j()),P.nextNode(),c.push({type:2,index:++r});i.append(p[_],j())}}}else if(i.nodeType===8)if(i.data===ke)c.push({type:2,index:r});else{let p=-1;for(;(p=i.data.indexOf(E,p+1))!==-1;)c.push({type:7,index:r}),p+=E.length-1}r++}}static createElement(t,e){let s=D.createElement("template");return s.innerHTML=t,s}};function M(n,t,e=n,s){if(t===b)return t;let i=s!==void 0?e._$Co?.[s]:e._$Cl,r=V(t)?void 0:t._$litDirective$;return i?.constructor!==r&&(i?._$AO?.(!1),r===void 0?i=void 0:(i=new r(n),i._$AT(n,e,s)),s!==void 0?(e._$Co??=[])[s]=i:e._$Cl=i),i!==void 0&&(t=M(n,i._$AS(n,t.values),i,s)),t}var X=class{constructor(t,e){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=e}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){let{el:{content:e},parts:s}=this._$AD,i=(t?.creationScope??D).importNode(e,!0);P.currentNode=i;let r=P.nextNode(),a=0,l=0,c=s[0];for(;c!==void 0;){if(a===c.index){let h;c.type===2?h=new O(r,r.nextSibling,this,t):c.type===1?h=new c.ctor(r,c.name,c.strings,this,t):c.type===6&&(h=new ie(r,this,t)),this._$AV.push(h),c=s[++l]}a!==c?.index&&(r=P.nextNode(),a++)}return P.currentNode=D,i}p(t){let e=0;for(let s of this._$AV)s!==void 0&&(s.strings!==void 0?(s._$AI(t,s,e),e+=s.strings.length-2):s._$AI(t[e])),e++}},O=class n{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(t,e,s,i){this.type=2,this._$AH=d,this._$AN=void 0,this._$AA=t,this._$AB=e,this._$AM=s,this.options=i,this._$Cv=i?.isConnected??!0}get parentNode(){let t=this._$AA.parentNode,e=this._$AM;return e!==void 0&&t?.nodeType===11&&(t=e.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,e=this){t=M(this,t,e),V(t)?t===d||t==null||t===""?(this._$AH!==d&&this._$AR(),this._$AH=d):t!==this._$AH&&t!==b&&this._(t):t._$litType$!==void 0?this.$(t):t.nodeType!==void 0?this.T(t):Ve(t)?this.k(t):this._(t)}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t))}_(t){this._$AH!==d&&V(this._$AH)?this._$AA.nextSibling.data=t:this.T(D.createTextNode(t)),this._$AH=t}$(t){let{values:e,_$litType$:s}=t,i=typeof s=="number"?this._$AC(t):(s.el===void 0&&(s.el=q.createElement(Fe(s.h,s.h[0]),this.options)),s);if(this._$AH?._$AD===i)this._$AH.p(e);else{let r=new X(i,this),a=r.u(this.options);r.p(e),this.T(a),this._$AH=r}}_$AC(t){let e=je.get(t.strings);return e===void 0&&je.set(t.strings,e=new q(t)),e}k(t){Ae(this._$AH)||(this._$AH=[],this._$AR());let e=this._$AH,s,i=0;for(let r of t)i===e.length?e.push(s=new n(this.O(j()),this.O(j()),this,this.options)):s=e[i],s._$AI(r),i++;i<e.length&&(this._$AR(s&&s._$AB.nextSibling,i),e.length=i)}_$AR(t=this._$AA.nextSibling,e){for(this._$AP?.(!1,!0,e);t!==this._$AB;){let s=Ie(t).nextSibling;Ie(t).remove(),t=s}}setConnected(t){this._$AM===void 0&&(this._$Cv=t,this._$AP?.(t))}},H=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,e,s,i,r){this.type=1,this._$AH=d,this._$AN=void 0,this.element=t,this.name=e,this._$AM=i,this.options=r,s.length>2||s[0]!==""||s[1]!==""?(this._$AH=Array(s.length-1).fill(new String),this.strings=s):this._$AH=d}_$AI(t,e=this,s,i){let r=this.strings,a=!1;if(r===void 0)t=M(this,t,e,0),a=!V(t)||t!==this._$AH&&t!==b,a&&(this._$AH=t);else{let l=t,c,h;for(t=r[0],c=0;c<r.length-1;c++)h=M(this,l[s+c],e,c),h===b&&(h=this._$AH[c]),a||=!V(h)||h!==this._$AH[c],h===d?t=d:t!==d&&(t+=(h??"")+r[c+1]),this._$AH[c]=h}a&&!i&&this.j(t)}j(t){t===d?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t??"")}},ee=class extends H{constructor(){super(...arguments),this.type=3}j(t){this.element[this.name]=t===d?void 0:t}},te=class extends H{constructor(){super(...arguments),this.type=4}j(t){this.element.toggleAttribute(this.name,!!t&&t!==d)}},se=class extends H{constructor(t,e,s,i,r){super(t,e,s,i,r),this.type=5}_$AI(t,e=this){if((t=M(this,t,e,0)??d)===b)return;let s=this._$AH,i=t===d&&s!==d||t.capture!==s.capture||t.once!==s.once||t.passive!==s.passive,r=t!==d&&(s===d||i);i&&this.element.removeEventListener(this.name,this,s),r&&this.element.addEventListener(this.name,this,t),this._$AH=t}handleEvent(t){typeof this._$AH=="function"?this._$AH.call(this.options?.host??this.element,t):this._$AH.handleEvent(t)}},ie=class{constructor(t,e,s){this.element=t,this.type=6,this._$AN=void 0,this._$AM=e,this.options=s}get _$AU(){return this._$AM._$AU}_$AI(t){M(this,t)}},Ge={M:xe,P:E,A:ke,C:1,L:Ke,R:X,D:Ve,V:M,I:O,H,N:te,U:se,B:ee,F:ie},pt=we.litHtmlPolyfillSupport;pt?.(q,O),(we.litHtmlVersions??=[]).push("3.3.3");var Ze=(n,t,e)=>{let s=e?.renderBefore??t,i=s._$litPart$;if(i===void 0){let r=e?.renderBefore??null;s._$litPart$=i=new O(t.insertBefore(j(),r),r,void 0,e??{})}return i._$AI(n),i};var Se=globalThis,y=class extends A{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let t=super.createRenderRoot();return this.renderOptions.renderBefore??=t.firstChild,t}update(t){let e=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(t),this._$Do=Ze(e,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return b}};y._$litElement$=!0,y.finalized=!0,Se.litElementHydrateSupport?.({LitElement:y});var ut=Se.litElementPolyfillSupport;ut?.({LitElement:y});(Se.litElementVersions??=[]).push("4.2.2");var mt="gustl";function w(n){let t=e=>String(e).padStart(2,"0");return`${n.getFullYear()}-${t(n.getMonth()+1)}-${t(n.getDate())}`}function I(n,t){let e=new Date(n);return e.setDate(e.getDate()+t),e}function Te(n){let[t,e,s]=n.split("-").map(Number);return new Date(t,e-1,s)}var ne=(n,t,e=7)=>n.callWS({type:"gustl/overview",start_date:t,days:e}),Ye=(n,t,e)=>n.callWS({type:"gustl/recipe",recipe_id:t,...e?{servings:e}:{}});async function v(n,t,e={},s=!0){return(await n.callService(mt,t,e,void 0,!1,s))?.response}function re(n,t){return n.connection.subscribeMessage(e=>t(e.changed),{type:"gustl/subscribe"})}function ae(n,t,e){let s=[];return n.connection.subscribeMessage(i=>{i.type==="timers"?s=i.timers:i.event_type==="removed"?s=s.filter(r=>r.timer_id!==i.timer.timer_id):s=[...s.filter(r=>r.timer_id!==i.timer.timer_id),i.timer],e(s)},{type:"timer_list/item/subscribe",entity_id:t})}function oe(n,t=Date.now()){return n.status==="active"&&n.finishes_at?Math.max(0,(Date.parse(n.finishes_at)-t)/1e3):n.status==="paused"&&n.paused_remaining!==null?n.paused_remaining:0}function z(n){let t=Math.ceil(n),e=Math.floor(t/3600),s=Math.floor(t%3600/60),i=t%60,r=String(s).padStart(e?2:1,"0");return`${e?`${e}:`:""}${r}:${String(i).padStart(2,"0")}`}function $(n){return n&&typeof n=="object"&&"message"in n?String(n.message):String(n)}var _t={week:"Woche",recipes:"Rezepte",cooking:"Kochen",breakfast:"Fr\xFChst\xFCck",lunch:"Mittagessen",dinner:"Abendessen",previous_week:"Vorherige Woche",next_week:"N\xE4chste Woche",today:"Heute",plan_week:"Woche planen",wishes:"W\xFCnsche (optional), z. B. \u201Emehr Fisch, Freitag Pizza\u201C",replan:"Geplante Mahlzeiten ersetzen",plan:"Planen",planning:"Plane \u2026",shopping_list:"Einkaufsliste erzeugen",shopping_done:"Einkaufsliste erstellt: {n} Eintr\xE4ge",planned:"{n} Mahlzeiten geplant",unfilled:"{n} Mahlzeiten konnten nicht geplant werden.",add_meal:"Mahlzeit hinzuf\xFCgen",choose_recipe:"Rezept w\xE4hlen",or_free_text:"\u2026 oder Freitext",save:"Speichern",cancel:"Abbrechen",remove:"Entfernen",cook:"Kochen",leftovers:"Reste",cook_double:"doppelt",cooked:"gekocht",search:"Suchen",no_recipes:"Noch keine Rezepte. Importiere eins \xFCber eine URL, aus Text oder lege es selbst an.",import:"Importieren",import_hint:"Rezept-URL oder Rezepttext",importing:"Importiere \u2026",new_recipe:"Neues Rezept",name:"Name",servings:"Portionen",ingredients:"Zutaten",ingredients_hint:"Eine Zutat pro Zeile, z. B. \u201E200 g Mehl\u201C",steps:"Zubereitung",steps_hint:"Ein Schritt pro Zeile",total_minutes:"Gesamtzeit (Minuten)",tags:"Schlagw\xF6rter (mit Komma getrennt)",delete:"L\xF6schen",delete_confirm:"Rezept \u201E{name}\u201C l\xF6schen?",back:"Zur\xFCck",minutes:"{n} Min.",source:"Quelle",start_cooking:"Kochen starten",not_cooking:"Gerade wird nichts gekocht.",todays_meals:"Heute geplant",step_of:"Schritt {n} von {total}",previous:"Zur\xFCck",next:"Weiter",start_timer:"Timer {time}",finish:"Fertig",stop:"Abbrechen",timers:"Timer",expiring:"Bald ablaufend",ago_never:"noch nie gekocht",error:"Fehler",next_meal:"N\xE4chste Mahlzeit",nothing_planned:"Nichts geplant",card_days:"Tage",ask:"Was koche ich?",shopping:"Einkaufen",ask_placeholder:"Frag die KI, z. B. \u201EWas kann ich mit Zucchini und Feta kochen?\u201C",send:"Fragen",thinking:"Denke nach \u2026",chat_hint:"Antwortet \xFCber deinen Sprachassistenten (Assist). Mit einem KI-Agenten, der die Home-Assistant-Steuerung nutzen darf, kennt er Gustls Rezepte, Plan, Vorrat und Einkaufsliste.",new_chat:"Neues Gespr\xE4ch",suggestions:"Vorschl\xE4ge",suggest:"Vorschl\xE4ge holen",use_pantry:"aus dem Vorrat",at_hand:"Was da ist (leer = Vorrat)",from_recipes:"Aus deinen Rezepten",ideas:"Neue Ideen",no_suggestions:"Keine passenden Rezepte gefunden.",no_ai_ideas:"F\xFCr neue Ideen eine AI-Task-Entit\xE4t einrichten.",uses:"nutzt",missing:"fehlt",nothing_missing:"alles da",add_missing:"Fehlendes einkaufen",save_recipe:"Als Rezept speichern",plan_today:"Heute planen",added:"{n} Eintr\xE4ge auf die Einkaufsliste gesetzt",saved:"Rezept gespeichert",show_recipe:"Rezept anzeigen",shopping_empty:"Die Einkaufsliste ist leer.",add_item:"Eintrag hinzuf\xFCgen, z. B. \u201E2 l Milch\u201C",add:"Hinzuf\xFCgen",clear_done:"Erledigte entfernen",done_items:"Erledigt",aisle_produce:"Obst & Gem\xFCse",aisle_bakery:"Brot & Backwaren",aisle_dairy:"Milchprodukte & Eier",aisle_meat_fish:"Fleisch & Fisch",aisle_frozen:"Tiefk\xFChl",aisle_dry_goods:"Nudeln, Reis & Mehl",aisle_spices:"Gew\xFCrze & \xD6l",aisle_canned:"Konserven",aisle_beverages:"Getr\xE4nke",aisle_household:"Haushalt",aisle_other:"Sonstiges"},gt={week:"Week",recipes:"Recipes",cooking:"Cooking",breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner",previous_week:"Previous week",next_week:"Next week",today:"Today",plan_week:"Plan week",wishes:'Wishes (optional), e.g. "more fish, pizza on Friday"',replan:"Replace planned meals",plan:"Plan",planning:"Planning \u2026",shopping_list:"Generate shopping list",shopping_done:"Shopping list created: {n} items",planned:"{n} meals planned",unfilled:"{n} meals could not be planned.",add_meal:"Add meal",choose_recipe:"Choose recipe",or_free_text:"\u2026 or free text",save:"Save",cancel:"Cancel",remove:"Remove",cook:"Cook",leftovers:"Leftovers",cook_double:"double",cooked:"cooked",search:"Search",no_recipes:"No recipes yet. Import one from a URL or text, or create it yourself.",import:"Import",import_hint:"Recipe URL or recipe text",importing:"Importing \u2026",new_recipe:"New recipe",name:"Name",servings:"Servings",ingredients:"Ingredients",ingredients_hint:'One ingredient per line, e.g. "200 g flour"',steps:"Preparation",steps_hint:"One step per line",total_minutes:"Total time (minutes)",tags:"Tags (comma separated)",delete:"Delete",delete_confirm:'Delete the recipe "{name}"?',back:"Back",minutes:"{n} min",source:"Source",start_cooking:"Start cooking",not_cooking:"Nothing is being cooked.",todays_meals:"Planned today",step_of:"Step {n} of {total}",previous:"Back",next:"Next",start_timer:"Timer {time}",finish:"Done",stop:"Cancel",timers:"Timers",expiring:"Expiring soon",ago_never:"never cooked",error:"Error",next_meal:"Next meal",nothing_planned:"Nothing planned",card_days:"Days",ask:"What to cook?",shopping:"Shopping",ask_placeholder:'Ask the AI, e.g. "What can I cook with zucchini and feta?"',send:"Ask",thinking:"Thinking \u2026",chat_hint:"Answered by your voice assistant (Assist). With an AI agent that may control Home Assistant, it knows Gustl's recipes, plan, pantry and shopping list.",new_chat:"New conversation",suggestions:"Suggestions",suggest:"Get suggestions",use_pantry:"from the pantry",at_hand:"What you have (empty = pantry)",from_recipes:"From your recipes",ideas:"New ideas",no_suggestions:"No matching recipes found.",no_ai_ideas:"Set up an AI task entity for new ideas.",uses:"uses",missing:"missing",nothing_missing:"nothing missing",add_missing:"Buy what is missing",save_recipe:"Save as recipe",plan_today:"Plan for today",added:"{n} items added to the shopping list",saved:"Recipe saved",show_recipe:"Show recipe",shopping_empty:"The shopping list is empty.",add_item:'Add an item, e.g. "2 l milk"',add:"Add",clear_done:"Remove checked items",done_items:"Done",aisle_produce:"Fruit & vegetables",aisle_bakery:"Bread & bakery",aisle_dairy:"Dairy & eggs",aisle_meat_fish:"Meat & fish",aisle_frozen:"Frozen",aisle_dry_goods:"Pasta, rice & flour",aisle_spices:"Spices & oil",aisle_canned:"Canned food",aisle_beverages:"Drinks",aisle_household:"Household",aisle_other:"Other"};function g(n){let t=n?.language?.startsWith("de")?_t:gt;return(e,s={})=>t[e].replace(/\{(\w+)\}/g,(i,r)=>String(s[r]??""))}function F(n,t,e="short"){return t.toLocaleDateString(n.language,{weekday:e,day:"numeric",month:"numeric"})}var T=x`
   :host {
     color: var(--primary-text-color);
     font-family: var(--ha-font-family-body, Roboto, sans-serif);
@@ -78,7 +78,7 @@ var j=globalThis,B=j.ShadowRoot&&(j.ShadyCSS===void 0||j.ShadyCSS.nativeShadow)&
   ha-icon {
     --mdc-icon-size: 20px;
   }
-`;var I=class extends v{static{this.properties={hass:{attribute:!1},_config:{state:!0},_data:{state:!0},_error:{state:!0}}}setConfig(e){if(!e)throw new Error("Invalid configuration");this._config=e}get days(){return 1}connectedCallback(){super.connectedCallback(),this.hass&&!this._unsubscribe&&this._subscribe()}disconnectedCallback(){super.disconnectedCallback(),this._unsubscribe?.then(e=>e()).catch(()=>{}),this._unsubscribe=void 0}willUpdate(e){e.has("hass")&&this.hass&&!this._unsubscribe&&this.isConnected&&this._subscribe()}_subscribe(){this._unsubscribe=F(this.hass,()=>{window.clearTimeout(this._reloadHandle),this._reloadHandle=window.setTimeout(()=>this.load(),150)}),this._unsubscribe.catch(e=>this._error=b(e)),this.load()}async load(){try{let e=new Date;e.setHours(0,0,0,0),this._data=await V(this.hass,g(e),this.days),this._error=void 0}catch(e){this._error=b(e)}}getCardSize(){return 3}static{this.styles=[J,x`
+`;var K=class extends y{static{this.properties={hass:{attribute:!1},_config:{state:!0},_data:{state:!0},_error:{state:!0}}}setConfig(t){if(!t)throw new Error("Invalid configuration");this._config=t}get days(){return 1}connectedCallback(){super.connectedCallback(),this.hass&&!this._unsubscribe&&this._subscribe()}disconnectedCallback(){super.disconnectedCallback(),this._unsubscribe?.then(t=>t()).catch(()=>{}),this._unsubscribe=void 0}willUpdate(t){t.has("hass")&&this.hass&&!this._unsubscribe&&this.isConnected&&this._subscribe()}_subscribe(){this._unsubscribe=re(this.hass,()=>{window.clearTimeout(this._reloadHandle),this._reloadHandle=window.setTimeout(()=>this.load(),150)}),this._unsubscribe.catch(t=>this._error=$(t)),this.load()}async load(){try{let t=new Date;t.setHours(0,0,0,0),this._data=await ne(this.hass,w(t),this.days),this._error=void 0}catch(t){this._error=$(t)}}getCardSize(){return 3}static{this.styles=[T,x`
       ha-card {
         padding: 16px;
         display: flex;
@@ -127,79 +127,258 @@ var j=globalThis,B=j.ShadowRoot&&(j.ShadyCSS===void 0||j.ShadyCSS.nativeShadow)&
         font-variant-numeric: tabular-nums;
         font-weight: 500;
       }
-    `]}},Q=class extends I{static getStubConfig(){return{days:3}}get days(){return Math.max(1,Math.min(14,this._config?.days??3))}getCardSize(){return 1+this.days}render(){if(!this._config)return d;let e=m(this.hass),t=this._data,s=new Date;return s.setHours(0,0,0,0),c`<ha-card>
-      <div class="header">${this._config.title??e("week")}</div>
-      ${this._error?c`<div class="error">${this._error}</div>`:d}
-      ${t?Array.from({length:this.days},(i,n)=>{let o=R(s,n),a=g(o),l=t.meals.filter(h=>h.day===a);return c`<div class="day">
-              <div class="day-title">${U(this.hass,o)}</div>
+    `]}},ce=class extends K{static getStubConfig(){return{days:3}}get days(){return Math.max(1,Math.min(14,this._config?.days??3))}getCardSize(){return 1+this.days}render(){if(!this._config)return d;let t=g(this.hass),e=this._data,s=new Date;return s.setHours(0,0,0,0),o`<ha-card>
+      <div class="header">${this._config.title??t("week")}</div>
+      ${this._error?o`<div class="error">${this._error}</div>`:d}
+      ${e?Array.from({length:this.days},(i,r)=>{let a=I(s,r),l=w(a),c=e.meals.filter(h=>h.day===l);return o`<div class="day">
+              <div class="day-title">${F(this.hass,a)}</div>
               <div>
-                ${l.length?l.map(h=>c`<div class="meal">
-                        <span class="slot">${e(h.slot)}</span>
-                        <span>${h.title}${h.leftovers_from?` (${e("leftovers")})`:""}</span>
-                      </div>`):c`<span class="muted">${e("nothing_planned")}</span>`}
+                ${c.length?c.map(h=>o`<div class="meal">
+                        <span class="slot">${t(h.slot)}</span>
+                        <span>${h.title}${h.leftovers_from?` (${t("leftovers")})`:""}</span>
+                      </div>`):o`<span class="muted">${t("nothing_planned")}</span>`}
               </div>
             </div>`}):d}
-    </ha-card>`}},Y=class extends I{static{this.properties={...I.properties,_timers:{state:!0},_now:{state:!0}}}static getStubConfig(){return{}}constructor(){super(),this._timers=[],this._now=Date.now()}connectedCallback(){super.connectedCallback(),this._clock=window.setInterval(()=>{this._timers.some(e=>e.status==="active")&&(this._now=Date.now())},1e3)}disconnectedCallback(){super.disconnectedCallback(),window.clearInterval(this._clock),this._unsubscribeTimers?.then(e=>e()).catch(()=>{}),this._unsubscribeTimers=void 0,this._timerEntity=void 0}async load(){await super.load();let e=this._data?.entities.cooking_timers;e&&e!==this._timerEntity&&(this._timerEntity=e,this._unsubscribeTimers=G(this.hass,e,t=>{this._timers=t,this._now=Date.now()}))}_do(e,t,s=!0){_(this.hass,e,t,s).catch(i=>this._error=b(i))}render(){if(!this._config)return d;let e=m(this.hass),t=this._data?.cooking,s=this._timers.filter(a=>a.status==="active"||a.status==="paused"),i=c`<div class="header">${this._config.title??e("cooking")}</div>`;if(!t?.active||!t.steps||!t.step){let a=this._data?.meals.find(l=>l.recipe_id&&l.status==="planned"&&!l.leftovers_from);return c`<ha-card>
+    </ha-card>`}},le=class extends K{static{this.properties={...K.properties,_timers:{state:!0},_now:{state:!0}}}static getStubConfig(){return{}}constructor(){super(),this._timers=[],this._now=Date.now()}connectedCallback(){super.connectedCallback(),this._clock=window.setInterval(()=>{this._timers.some(t=>t.status==="active")&&(this._now=Date.now())},1e3)}disconnectedCallback(){super.disconnectedCallback(),window.clearInterval(this._clock),this._unsubscribeTimers?.then(t=>t()).catch(()=>{}),this._unsubscribeTimers=void 0,this._timerEntity=void 0}async load(){await super.load();let t=this._data?.entities.cooking_timers;t&&t!==this._timerEntity&&(this._timerEntity=t,this._unsubscribeTimers=ae(this.hass,t,e=>{this._timers=e,this._now=Date.now()}))}_do(t,e,s=!0){v(this.hass,t,e,s).catch(i=>this._error=$(i))}render(){if(!this._config)return d;let t=g(this.hass),e=this._data?.cooking,s=this._timers.filter(l=>l.status==="active"||l.status==="paused"),i=o`<div class="header">${this._config.title??t("cooking")}</div>`;if(!e?.active||!e.steps||!e.step){let l=this._data?.meals.find(c=>c.recipe_id&&c.status==="planned"&&!c.leftovers_from);return o`<ha-card>
         ${i}
-        ${this._error?c`<div class="error">${this._error}</div>`:d}
-        <div class="muted">${e("not_cooking")}</div>
-        ${a?c`<div class="row">
-              <span class="grow">${e(a.slot)}: ${a.title}</span>
-              <button class="primary" @click=${()=>this._do("start_cooking",{date:a.day,slot:a.slot})}>
-                <ha-icon icon="mdi:chef-hat"></ha-icon>${e("cook")}
+        ${this._error?o`<div class="error">${this._error}</div>`:d}
+        <div class="muted">${t("not_cooking")}</div>
+        ${l?o`<div class="row">
+              <span class="grow">${t(l.slot)}: ${l.title}</span>
+              <button class="primary" @click=${()=>this._do("start_cooking",{date:l.day,slot:l.slot})}>
+                <ha-icon icon="mdi:chef-hat"></ha-icon>${t("cook")}
               </button>
             </div>`:d}
-      </ha-card>`}let n=t.steps[t.step-1],o=t.total_steps??t.steps.length;return c`<ha-card>
+      </ha-card>`}let r=e.steps[e.step-1],a=e.total_steps??e.steps.length;return o`<ha-card>
       ${i}
-      ${this._error?c`<div class="error">${this._error}</div>`:d}
+      ${this._error?o`<div class="error">${this._error}</div>`:d}
       <div class="row muted">
-        <b class="grow">${t.recipe}</b>
-        <span>${e("step_of",{n:t.step,total:o})}</span>
+        <b class="grow">${e.recipe}</b>
+        <span>${t("step_of",{n:e.step,total:a})}</span>
       </div>
-      <div class="progress"><div style="width:${100*t.step/(o||1)}%"></div></div>
-      <div class="step">${n.text}</div>
-      ${s.map(a=>c`<div class="row">
+      <div class="progress"><div style="width:${100*e.step/(a||1)}%"></div></div>
+      <div class="step">${r.text}</div>
+      ${s.map(l=>o`<div class="row">
           <ha-icon icon="mdi:timer-outline"></ha-icon>
-          <span class="grow">${a.name??""}</span>
-          <span class="time">${C(Z(a,this._now))}</span>
+          <span class="grow">${l.name??""}</span>
+          <span class="time">${z(oe(l,this._now))}</span>
         </div>`)}
       <div class="row">
-        <button ?disabled=${t.step<=1} @click=${()=>this._do("cooking_step",{action:"previous"})}>
+        <button ?disabled=${e.step<=1} @click=${()=>this._do("cooking_step",{action:"previous"})}>
           <ha-icon icon="mdi:chevron-left"></ha-icon>
         </button>
-        ${n.duration_s?c`<button @click=${()=>this._do("start_cooking_timer",{})}>
-              <ha-icon icon="mdi:timer-play-outline"></ha-icon>${C(n.duration_s)}
+        ${r.duration_s?o`<button @click=${()=>this._do("start_cooking_timer",{})}>
+              <ha-icon icon="mdi:timer-play-outline"></ha-icon>${z(r.duration_s)}
             </button>`:d}
         <span class="grow"></span>
-        ${t.step<o?c`<button class="primary" @click=${()=>this._do("cooking_step",{action:"next"})}>
-              ${e("next")}<ha-icon icon="mdi:chevron-right"></ha-icon>
-            </button>`:c`<button class="primary" @click=${()=>this._do("finish_cooking",{cooked:!0},!1)}>
-              <ha-icon icon="mdi:check"></ha-icon>${e("finish")}
+        ${e.step<a?o`<button class="primary" @click=${()=>this._do("cooking_step",{action:"next"})}>
+              ${t("next")}<ha-icon icon="mdi:chevron-right"></ha-icon>
+            </button>`:o`<button class="primary" @click=${()=>this._do("finish_cooking",{cooked:!0},!1)}>
+              <ha-icon icon="mdi:check"></ha-icon>${t("finish")}
             </button>`}
       </div>
-    </ha-card>`}};var Qe=r=>({name:"",servings:r,ingredients:"",steps:"",total_minutes:"",tags:""}),X=class extends v{constructor(){super();this._onKey=t=>{t.key==="Escape"&&this._picker&&(this._picker=void 0)};this._planWeek=()=>{let t=m(this.hass);this._run(async()=>{let s=await _(this.hass,"generate_plan",{start_date:g(this._start),days:7,overwrite:this._replan,...this._wishes.trim()?{wishes:this._wishes.trim()}:{}});this._showPlan=!1,this._message=t("planned",{n:s.meals.length})+(s.unfilled.length?" "+t("unfilled",{n:s.unfilled.length}):"")})};this._generateShopping=()=>{let t=m(this.hass);this._run(async()=>{let s=await _(this.hass,"generate_shopping_list",{start_date:g(this._start),end_date:g(R(this._start,6))});this._message=t("shopping_done",{n:s.items.length})})};this._import=()=>{let t=this._importText.trim(),s=/^https?:\/\/\S+$/i.test(t);this._run(async()=>{let i=await _(this.hass,"import_recipe",s?{url:t}:{text:t});this._importText="",await this._openRecipe(i.recipe.id)})};this._tab="week",this._start=new Date,this._start.setHours(0,0,0,0),this._query="",this._importText="",this._wishes="",this._replan=!1,this._showPlan=!1,this._busy=!1,this._timers=[],this._now=Date.now()}static{this.properties={hass:{attribute:!1},narrow:{type:Boolean},_tab:{state:!0},_start:{state:!0},_data:{state:!0},_recipe:{state:!0},_servings:{state:!0},_query:{state:!0},_picker:{state:!0},_draft:{state:!0},_importText:{state:!0},_wishes:{state:!0},_replan:{state:!0},_showPlan:{state:!0},_busy:{state:!0},_message:{state:!0},_error:{state:!0},_timers:{state:!0},_now:{state:!0}}}connectedCallback(){super.connectedCallback(),window.addEventListener("keydown",this._onKey),this._clock=window.setInterval(()=>{this._timers.some(t=>t.status==="active")&&(this._now=Date.now())},1e3),this.hass&&this._subscribe()}disconnectedCallback(){super.disconnectedCallback(),window.removeEventListener("keydown",this._onKey),window.clearInterval(this._clock),this._unsubscribe?.then(t=>t()).catch(()=>{}),this._unsubscribeTimers?.then(t=>t()).catch(()=>{}),this._unsubscribe=void 0,this._unsubscribeTimers=void 0,this._timerEntity=void 0}willUpdate(t){t.has("hass")&&this.hass&&!this._unsubscribe&&this._subscribe()}_subscribe(){this._unsubscribe=F(this.hass,()=>this._scheduleReload()),this._unsubscribe.catch(t=>this._error=b(t)),this._load()}_scheduleReload(){window.clearTimeout(this._reloadHandle),this._reloadHandle=window.setTimeout(()=>this._load(),150)}async _load(){try{this._data=await V(this.hass,g(this._start),7),this._error=void 0;let t=this._data.entities.cooking_timers;t&&t!==this._timerEntity&&(this._timerEntity=t,this._unsubscribeTimers=G(this.hass,t,s=>{this._timers=s,this._now=Date.now()})),this._recipe&&await this._openRecipe(this._recipe.id,this._servings)}catch(t){this._error=b(t)}}async _run(t,s){this._busy=!0,this._error=void 0,this._message=void 0;try{await t(),s&&(this._message=s)}catch(i){this._error=b(i)}finally{this._busy=!1}}render(){let t=m(this.hass),s=this._data?.cooking.active;return c`
+    </ha-card>`}};var de=class extends y{constructor(){super();this._conversationId=null;this._asked=[];this._suggest=async()=>{this._loading=!0,this._error=void 0,this._note=void 0;let e=this._have.split(",").map(s=>s.trim()).filter(Boolean);try{this._asked=e,this._result=await v(this.hass,"suggest_meals",{...e.length?{ingredients:e}:{},...this._wishes.trim()?{wishes:this._wishes.trim()}:{}})}catch(s){this._error=$(s)}finally{this._loading=!1}};this._ask=async e=>{e.preventDefault();let s=this._question.trim();if(s){this._chat=[...this._chat,{from:"user",text:s}],this._question="",this._asking=!0,this._error=void 0;try{let i=await this.hass.callWS({type:"conversation/process",text:s,conversation_id:this._conversationId,language:this.hass.language});this._conversationId=i.conversation_id;let r=i.response?.speech?.plain?.speech??"";this._chat=[...this._chat,{from:"assistant",text:r||"\u2026"}]}catch(i){this._error=$(i)}finally{this._asking=!1}}};this._reset=()=>{this._chat=[],this._conversationId=null};this._chat=[],this._question="",this._asking=!1,this._have="",this._wishes="",this._loading=!1}static{this.properties={hass:{attribute:!1},data:{attribute:!1},_chat:{state:!0},_question:{state:!0},_asking:{state:!0},_have:{state:!0},_wishes:{state:!0},_result:{state:!0},_loading:{state:!0},_open:{state:!0},_note:{state:!0},_error:{state:!0}}}render(){let e=g(this.hass);return o`
+      ${this._error?o`<div class="banner error">${this._error}</div>`:d}
+      ${this._note?o`<div class="banner">${this._note}</div>`:d}
+      <section class="card chat">
+        <div class="messages">
+          ${this._chat.map(s=>o`<div class="message ${s.from}">${s.text}</div>`)}
+          ${this._asking?o`<div class="message assistant muted">${e("thinking")}</div>`:d}
+        </div>
+        <form class="row" @submit=${this._ask}>
+          <input
+            class="grow"
+            .value=${this._question}
+            placeholder=${e("ask_placeholder")}
+            @input=${s=>this._question=s.target.value}
+          />
+          <button class="primary" type="submit" ?disabled=${this._asking||!this._question.trim()}>
+            <ha-icon icon="mdi:send"></ha-icon>${e("send")}
+          </button>
+          ${this._chat.length?o`<button type="button" class="flat" title=${e("new_chat")} @click=${this._reset}>
+                <ha-icon icon="mdi:refresh"></ha-icon>
+              </button>`:d}
+        </form>
+        <div class="muted small">${e("chat_hint")}</div>
+      </section>
+
+      <section class="card">
+        <h3>${e("suggestions")}</h3>
+        <div class="row wrap">
+          <input
+            class="grow"
+            .value=${this._have}
+            placeholder=${e("at_hand")}
+            @input=${s=>this._have=s.target.value}
+          />
+          <input
+            class="grow"
+            .value=${this._wishes}
+            placeholder=${e("wishes")}
+            @input=${s=>this._wishes=s.target.value}
+          />
+          <button class="primary" ?disabled=${this._loading} @click=${this._suggest}>
+            <ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>
+            ${this._loading?e("thinking"):e("suggest")}
+          </button>
+        </div>
+        ${this._result?this._renderResult(this._result):d}
+      </section>
+    `}_renderResult(e){let s=g(this.hass);return o`
+      ${e.available.length?o`<div class="muted small">${s("at_hand")}: ${e.available.join(", ")}</div>`:d}
+      <h4>${s("from_recipes")}</h4>
+      ${e.recipes.length?o`<div class="grid">${e.recipes.map(i=>this._renderRecipe(i))}</div>`:o`<p class="muted">${s("no_suggestions")}</p>`}
+      <h4>${s("ideas")}</h4>
+      ${e.ideas.length?o`<div class="grid">${e.ideas.map(i=>this._renderIdea(i))}</div>`:o`<p class="muted">${s("no_ai_ideas")}</p>`}
+    `}_missing(e){let s=g(this.hass);return e.length?o`<div class="small"><b>${s("missing")}:</b> ${e.join(", ")}</div>`:o`<div class="small ok">✓ ${s("nothing_missing")}</div>`}_renderRecipe(e){let s=g(this.hass),i=this.data.settings.slots[this.data.settings.slots.length-1]??"dinner";return o`<div class="suggestion">
+      <div class="name">${e.recipe}</div>
+      <div class="small muted">
+        ${e.total_minutes?s("minutes",{n:e.total_minutes})+" \xB7 ":""}${s("uses")}:
+        ${e.uses.join(", ")}
+      </div>
+      ${this._missing(e.missing)}
+      <div class="row wrap">
+        <button @click=${()=>this._event("gustl-open-recipe",e.recipe_id)}>
+          <ha-icon icon="mdi:book-open-variant"></ha-icon>${s("show_recipe")}
+        </button>
+        <button
+          @click=${()=>this._do(async()=>(await v(this.hass,"set_meal",{date:w(new Date),slot:i,recipe_id:e.recipe_id}),s("planned",{n:1})))}
+        >
+          <ha-icon icon="mdi:calendar-plus"></ha-icon>${s("plan_today")}
+        </button>
+        ${e.missing.length?o`<button
+              @click=${()=>this._do(async()=>{let r=await v(this.hass,"add_to_shopping_list",{recipe_id:e.recipe_id,...this._asked.length?{ingredients:this._asked}:{}});return s("added",{n:r.added.length})})}
+            >
+              <ha-icon icon="mdi:cart-plus"></ha-icon>${s("add_missing")}
+            </button>`:d}
+      </div>
+    </div>`}_renderIdea(e){let s=g(this.hass),i=this._open===e.name;return o`<div class="suggestion idea">
+      <div class="name">${e.name}</div>
+      ${e.description?o`<div class="small">${e.description}</div>`:d}
+      <div class="small muted">
+        ${e.total_minutes?s("minutes",{n:e.total_minutes}):""}
+        ${e.uses.length?o` · ${s("uses")}: ${e.uses.join(", ")}`:d}
+      </div>
+      ${this._missing(e.missing)}
+      <button class="flat small" @click=${()=>this._open=i?void 0:e.name}>
+        <ha-icon icon=${i?"mdi:chevron-up":"mdi:chevron-down"}></ha-icon>
+        ${s("ingredients")} & ${s("steps")}
+      </button>
+      ${i?o`<ul class="small">${e.ingredients.map(r=>o`<li>${r}</li>`)}</ul>
+            <ol class="small">${e.steps.map(r=>o`<li>${r}</li>`)}</ol>`:d}
+      <div class="row wrap">
+        <button
+          @click=${()=>this._do(async()=>{let r=await v(this.hass,"create_recipe",{name:e.name,servings:e.servings,ingredients:e.ingredients,steps:e.steps,tags:e.tags,...e.description?{description:e.description}:{},...e.total_minutes?{total_minutes:e.total_minutes}:{}});return this._event("gustl-open-recipe",r.recipe.id),s("saved")})}
+        >
+          <ha-icon icon="mdi:content-save-outline"></ha-icon>${s("save_recipe")}
+        </button>
+        ${e.missing.length?o`<button
+              @click=${()=>this._do(async()=>{let r=await v(this.hass,"add_to_shopping_list",{items:e.missing});return s("added",{n:r.added.length})})}
+            >
+              <ha-icon icon="mdi:cart-plus"></ha-icon>${s("add_missing")}
+            </button>`:d}
+      </div>
+    </div>`}_event(e,s){this.dispatchEvent(new CustomEvent(e,{detail:s,bubbles:!0,composed:!0}))}async _do(e){this._error=void 0,this._note=void 0;try{this._note=await e()}catch(s){this._error=$(s)}}static{this.styles=[T,x`
+      :host {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .banner {
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: var(--secondary-background-color);
+      }
+      .chat {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .messages {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 50vh;
+        overflow-y: auto;
+      }
+      .message {
+        padding: 8px 12px;
+        border-radius: 12px;
+        max-width: 80%;
+        white-space: pre-wrap;
+      }
+      .message.user {
+        align-self: flex-end;
+        background: var(--primary-color);
+        color: var(--text-primary-color, #fff);
+      }
+      .message.assistant {
+        align-self: flex-start;
+        background: var(--secondary-background-color);
+      }
+      .wrap {
+        flex-wrap: wrap;
+      }
+      .small {
+        font-size: 0.9em;
+      }
+      .ok {
+        color: var(--success-color, green);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 10px;
+      }
+      .suggestion {
+        border: 1px solid var(--divider-color);
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .idea {
+        border-style: dashed;
+      }
+      .name {
+        font-weight: 500;
+      }
+      h4 {
+        margin: 14px 0 6px;
+      }
+      ul,
+      ol {
+        margin: 0;
+        padding-left: 20px;
+      }
+    `]}};var vt={week:"mdi:calendar-week",recipes:"mdi:book-open-variant",ask:"mdi:chat-question-outline",shopping:"mdi:cart-outline"},ft=n=>({name:"",servings:n,ingredients:"",steps:"",total_minutes:"",tags:""}),he=class extends y{constructor(){super();this._onKey=e=>{e.key==="Escape"&&this._picker&&(this._picker=void 0)};this._onOpenRecipe=e=>{this._tab="recipes",this._run(()=>this._openRecipe(e.detail))};this._planWeek=()=>{let e=g(this.hass);this._run(async()=>{let s=await v(this.hass,"generate_plan",{start_date:w(this._start),days:7,overwrite:this._replan,...this._wishes.trim()?{wishes:this._wishes.trim()}:{}});this._showPlan=!1,this._message=e("planned",{n:s.meals.length})+(s.unfilled.length?" "+e("unfilled",{n:s.unfilled.length}):"")})};this._generateShopping=()=>{let e=g(this.hass);this._run(async()=>{let s=await v(this.hass,"generate_shopping_list",{start_date:w(this._start),end_date:w(I(this._start,6))});this._message=e("shopping_done",{n:s.items.length})})};this._import=()=>{let e=this._importText.trim(),s=/^https?:\/\/\S+$/i.test(e);this._run(async()=>{let i=await v(this.hass,"import_recipe",s?{url:e}:{text:e});this._importText="",await this._openRecipe(i.recipe.id)})};this._tab="week",this._start=new Date,this._start.setHours(0,0,0,0),this._query="",this._importText="",this._wishes="",this._replan=!1,this._showPlan=!1,this._busy=!1,this._timers=[],this._now=Date.now()}static{this.properties={hass:{attribute:!1},narrow:{type:Boolean},_tab:{state:!0},_start:{state:!0},_data:{state:!0},_recipe:{state:!0},_servings:{state:!0},_query:{state:!0},_picker:{state:!0},_draft:{state:!0},_importText:{state:!0},_wishes:{state:!0},_replan:{state:!0},_showPlan:{state:!0},_busy:{state:!0},_message:{state:!0},_error:{state:!0},_timers:{state:!0},_now:{state:!0}}}connectedCallback(){super.connectedCallback(),window.addEventListener("keydown",this._onKey),this._clock=window.setInterval(()=>{this._timers.some(e=>e.status==="active")&&(this._now=Date.now())},1e3),this.hass&&this._subscribe()}disconnectedCallback(){super.disconnectedCallback(),window.removeEventListener("keydown",this._onKey),window.clearInterval(this._clock),this._unsubscribe?.then(e=>e()).catch(()=>{}),this._unsubscribeTimers?.then(e=>e()).catch(()=>{}),this._unsubscribe=void 0,this._unsubscribeTimers=void 0,this._timerEntity=void 0}willUpdate(e){e.has("hass")&&this.hass&&!this._unsubscribe&&this._subscribe()}_subscribe(){this._unsubscribe=re(this.hass,()=>this._scheduleReload()),this._unsubscribe.catch(e=>this._error=$(e)),this._load()}_scheduleReload(){window.clearTimeout(this._reloadHandle),this._reloadHandle=window.setTimeout(()=>this._load(),150)}async _load(){try{this._data=await ne(this.hass,w(this._start),7),this._error=void 0;let e=this._data.entities.cooking_timers;e&&e!==this._timerEntity&&(this._timerEntity=e,this._unsubscribeTimers=ae(this.hass,e,s=>{this._timers=s,this._now=Date.now()})),this._recipe&&await this._openRecipe(this._recipe.id,this._servings)}catch(e){this._error=$(e)}}async _run(e,s){this._busy=!0,this._error=void 0,this._message=void 0;try{await e(),s&&(this._message=s)}catch(i){this._error=$(i)}finally{this._busy=!1}}render(){let e=g(this.hass),s=this._data?.cooking.active;return o`
       <div class="toolbar">
         <ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>
         <div class="title">Gustl</div>
         <nav>
-          ${["week","recipes","cooking"].map(i=>c`<button
+          ${["week","recipes","ask","shopping","cooking"].map(i=>o`<button
               class="tab ${this._tab===i?"active":""}"
               @click=${()=>this._tab=i}
             >
               <ha-icon
-                icon=${i==="week"?"mdi:calendar-week":i==="recipes"?"mdi:book-open-variant":s?"mdi:pot-steam":"mdi:chef-hat"}
+                icon=${i==="cooking"?s?"mdi:pot-steam":"mdi:chef-hat":vt[i]}
               ></ha-icon>
-              <span>${t(i)}</span>
+              <span>${e(i)}</span>
             </button>`)}
         </nav>
       </div>
       <main>
-        ${this._error?c`<div class="banner error">${this._error}</div>`:d}
-        ${this._message?c`<div class="banner">${this._message}</div>`:d}
-        ${this._data?this._tab==="week"?this._renderWeek(this._data):this._tab==="recipes"?this._renderRecipes(this._data):this._renderCooking(this._data):c`<p class="muted">…</p>`}
+        ${this._error?o`<div class="banner error">${this._error}</div>`:d}
+        ${this._message?o`<div class="banner">${this._message}</div>`:d}
+        ${this._data?this._tab==="week"?this._renderWeek(this._data):this._tab==="recipes"?this._renderRecipes(this._data):this._tab==="ask"?o`<gustl-ask
+                    .hass=${this.hass}
+                    .data=${this._data}
+                    @gustl-open-recipe=${this._onOpenRecipe}
+                  ></gustl-ask>`:this._tab==="shopping"?o`<gustl-shopping .hass=${this.hass} .data=${this._data}></gustl-shopping>`:this._renderCooking(this._data):o`<p class="muted">…</p>`}
       </main>
       ${this._picker&&this._data?this._renderPicker(this._data,this._picker):d}
-    `}_renderWeek(t){let s=m(this.hass),i=Array.from({length:7},(a,l)=>R(this._start,l)),n=g(new Date),o=new Map(t.meals.map(a=>[`${a.day}|${a.slot}`,a]));return c`
+    `}_renderWeek(e){let s=g(this.hass),i=Array.from({length:7},(l,c)=>I(this._start,c)),r=w(new Date),a=new Map(e.meals.map(l=>[`${l.day}|${l.slot}`,l]));return o`
       <div class="row actions">
         <button class="flat" title=${s("previous_week")} @click=${()=>this._shift(-7)}>
           <ha-icon icon="mdi:chevron-left"></ha-icon>
@@ -216,61 +395,61 @@ var j=globalThis,B=j.ShadowRoot&&(j.ShadyCSS===void 0||j.ShadyCSS.nativeShadow)&
           <ha-icon icon="mdi:cart-plus"></ha-icon>${s("shopping_list")}
         </button>
       </div>
-      ${this._showPlan?c`<div class="card row plan">
+      ${this._showPlan?o`<div class="card row plan">
             <input
               class="grow"
               .value=${this._wishes}
               placeholder=${s("wishes")}
-              @input=${a=>this._wishes=a.target.value}
+              @input=${l=>this._wishes=l.target.value}
             />
             <label class="row">
               <input
                 type="checkbox"
                 .checked=${this._replan}
-                @change=${a=>this._replan=a.target.checked}
+                @change=${l=>this._replan=l.target.checked}
               />${s("replan")}
             </label>
             <button class="primary" ?disabled=${this._busy} @click=${this._planWeek}>
               ${this._busy?s("planning"):s("plan")}
             </button>
           </div>`:d}
-      ${t.expiring.length?c`<div class="card expiring">
+      ${e.expiring.length?o`<div class="card expiring">
             <ha-icon icon="mdi:calendar-alert"></ha-icon>
             <b>${s("expiring")}:</b>
-            ${t.expiring.map(a=>a.due?`${a.summary} (${me(a.due).toLocaleDateString(this.hass.language)})`:a.summary).join(", ")}
+            ${e.expiring.map(l=>l.due?`${l.summary} (${Te(l.due).toLocaleDateString(this.hass.language)})`:l.summary).join(", ")}
           </div>`:d}
       <div class="week">
-        ${i.map(a=>{let l=g(a);return c`<div class="day card ${l===n?"today":""}">
-            <div class="day-title">${U(this.hass,a,"long")}</div>
-            ${this._slotsFor(t,l).map(h=>this._renderSlot(l,h,o.get(`${l}|${h}`)))}
+        ${i.map(l=>{let c=w(l);return o`<div class="day card ${c===r?"today":""}">
+            <div class="day-title">${F(this.hass,l,"long")}</div>
+            ${this._slotsFor(e,c).map(h=>this._renderSlot(c,h,a.get(`${c}|${h}`)))}
           </div>`})}
       </div>
-    `}_slotsFor(t,s){let i=new Set(t.settings.slots);for(let n of t.meals)n.day===s&&i.add(n.slot);return["breakfast","lunch","dinner"].filter(n=>i.has(n))}_renderSlot(t,s,i){let n=m(this.hass);return i?c`<div class="slot ${i.status}">
-      <div class="muted small">${n(s)}</div>
+    `}_slotsFor(e,s){let i=new Set(e.settings.slots);for(let r of e.meals)r.day===s&&i.add(r.slot);return["breakfast","lunch","dinner"].filter(r=>i.has(r))}_renderSlot(e,s,i){let r=g(this.hass);return i?o`<div class="slot ${i.status}">
+      <div class="muted small">${r(s)}</div>
       <div class="meal-title">
-        ${i.recipe_id?c`<a href="#" @click=${o=>{o.preventDefault(),this._tab="recipes",this._openRecipe(i.recipe_id)}}>${i.title}</a>`:i.title}
+        ${i.recipe_id?o`<a href="#" @click=${a=>{a.preventDefault(),this._tab="recipes",this._openRecipe(i.recipe_id)}}>${i.title}</a>`:i.title}
       </div>
       <div class="row small">
-        ${i.leftovers_from?c`<span class="chip">${n("leftovers")}</span>`:d}
-        ${i.cook_double?c`<span class="chip">${n("cook_double")}</span>`:d}
-        ${i.status==="cooked"?c`<span class="chip">${n("cooked")}</span>`:d}
+        ${i.leftovers_from?o`<span class="chip">${r("leftovers")}</span>`:d}
+        ${i.cook_double?o`<span class="chip">${r("cook_double")}</span>`:d}
+        ${i.status==="cooked"?o`<span class="chip">${r("cooked")}</span>`:d}
         <span class="grow"></span>
-        ${i.recipe_id&&i.status==="planned"&&!i.leftovers_from?c`<button class="flat" title=${n("cook")} @click=${()=>this._startCooking({date:t,slot:s})}>
+        ${i.recipe_id&&i.status==="planned"&&!i.leftovers_from?o`<button class="flat" title=${r("cook")} @click=${()=>this._startCooking({date:e,slot:s})}>
               <ha-icon icon="mdi:chef-hat"></ha-icon>
             </button>`:d}
-        <button class="flat" title=${n("remove")} @click=${()=>this._run(()=>_(this.hass,"clear_meal",{date:t,slot:s},!1))}>
+        <button class="flat" title=${r("remove")} @click=${()=>this._run(()=>v(this.hass,"clear_meal",{date:e,slot:s},!1))}>
           <ha-icon icon="mdi:close"></ha-icon>
         </button>
       </div>
-    </div>`:c`<button
+    </div>`:o`<button
         class="slot empty"
-        @click=${()=>this._picker={day:t,slot:s,filter:"",title:""}}
+        @click=${()=>this._picker={day:e,slot:s,filter:"",title:""}}
       >
-        <span class="muted">${n(s)}</span>
+        <span class="muted">${r(s)}</span>
         <ha-icon icon="mdi:plus"></ha-icon>
-      </button>`}_renderPicker(t,s){let i=m(this.hass),n=s.filter.toLocaleLowerCase(),o=t.recipes.filter(h=>h.name.toLocaleLowerCase().includes(n)),a=()=>this._picker=void 0,l=h=>this._run(async()=>{await _(this.hass,"set_meal",{date:s.day,slot:s.slot,...h}),a()});return c`<div class="backdrop" @click=${a}>
+      </button>`}_renderPicker(e,s){let i=g(this.hass),r=s.filter.toLocaleLowerCase(),a=e.recipes.filter(h=>h.name.toLocaleLowerCase().includes(r)),l=()=>this._picker=void 0,c=h=>this._run(async()=>{await v(this.hass,"set_meal",{date:s.day,slot:s.slot,...h}),l()});return o`<div class="backdrop" @click=${l}>
       <div class="dialog card" role="dialog" aria-modal="true" @click=${h=>h.stopPropagation()}>
-        <h3>${U(this.hass,me(s.day),"long")} · ${i(s.slot)}</h3>
+        <h3>${F(this.hass,Te(s.day),"long")} · ${i(s.slot)}</h3>
         <input
           class="full"
           placeholder=${i("search")}
@@ -278,9 +457,9 @@ var j=globalThis,B=j.ShadowRoot&&(j.ShadyCSS===void 0||j.ShadyCSS.nativeShadow)&
           @input=${h=>this._picker={...s,filter:h.target.value}}
         />
         <div class="picker-list">
-          ${o.map(h=>c`<button class="flat item" @click=${()=>l({recipe_id:h.id})}>
+          ${a.map(h=>o`<button class="flat item" @click=${()=>c({recipe_id:h.id})}>
               <span class="grow">${h.name}</span>
-              ${h.total_minutes?c`<span class="muted">${i("minutes",{n:h.total_minutes})}</span>`:d}
+              ${h.total_minutes?o`<span class="muted">${i("minutes",{n:h.total_minutes})}</span>`:d}
             </button>`)}
         </div>
         <div class="row">
@@ -293,14 +472,14 @@ var j=globalThis,B=j.ShadowRoot&&(j.ShadyCSS===void 0||j.ShadyCSS.nativeShadow)&
           <button
             class="primary"
             ?disabled=${!s.title.trim()}
-            @click=${()=>l({title:s.title.trim()})}
+            @click=${()=>c({title:s.title.trim()})}
           >
             ${i("save")}
           </button>
         </div>
-        <div class="row end"><button @click=${a}>${i("cancel")}</button></div>
+        <div class="row end"><button @click=${l}>${i("cancel")}</button></div>
       </div>
-    </div>`}_shift(t){if(t===0){let s=new Date;s.setHours(0,0,0,0),this._start=s}else this._start=R(this._start,t);this._load()}_renderRecipes(t){if(this._recipe)return this._renderRecipe(this._recipe);if(this._draft)return this._renderDraft(this._draft);let s=m(this.hass),i=this._query.toLocaleLowerCase(),n=t.recipes.filter(o=>o.name.toLocaleLowerCase().includes(i)||o.tags.some(a=>a.toLocaleLowerCase().includes(i)));return c`
+    </div>`}_shift(e){if(e===0){let s=new Date;s.setHours(0,0,0,0),this._start=s}else this._start=I(this._start,e);this._load()}_renderRecipes(e){if(this._recipe)return this._renderRecipe(this._recipe);if(this._draft)return this._renderDraft(this._draft);let s=g(this.hass),i=this._query.toLocaleLowerCase(),r=e.recipes.filter(a=>a.name.toLocaleLowerCase().includes(i)||a.tags.some(l=>l.toLocaleLowerCase().includes(i)));return o`
       <div class="card import">
         <div class="row">
           <textarea
@@ -308,7 +487,7 @@ var j=globalThis,B=j.ShadowRoot&&(j.ShadyCSS===void 0||j.ShadyCSS.nativeShadow)&
             rows="1"
             placeholder=${s("import_hint")}
             .value=${this._importText}
-            @input=${o=>this._importText=o.target.value}
+            @input=${a=>this._importText=a.target.value}
           ></textarea>
           <button
             class="primary"
@@ -318,7 +497,7 @@ var j=globalThis,B=j.ShadowRoot&&(j.ShadyCSS===void 0||j.ShadyCSS.nativeShadow)&
             <ha-icon icon="mdi:web-plus"></ha-icon>
             ${this._busy?s("importing"):s("import")}
           </button>
-          <button @click=${()=>this._draft=Qe(t.settings.household_size)}>
+          <button @click=${()=>this._draft=ft(e.settings.household_size)}>
             <ha-icon icon="mdi:plus"></ha-icon>${s("new_recipe")}
           </button>
         </div>
@@ -327,150 +506,150 @@ var j=globalThis,B=j.ShadowRoot&&(j.ShadyCSS===void 0||j.ShadyCSS.nativeShadow)&
         class="full search"
         placeholder=${s("search")}
         .value=${this._query}
-        @input=${o=>this._query=o.target.value}
+        @input=${a=>this._query=a.target.value}
       />
-      ${t.recipes.length===0?c`<p class="muted">${s("no_recipes")}</p>`:d}
+      ${e.recipes.length===0?o`<p class="muted">${s("no_recipes")}</p>`:d}
       <div class="recipes">
-        ${n.map(o=>c`<button class="recipe card" @click=${()=>this._openRecipe(o.id)}>
-            ${o.image_url?c`<img src=${o.image_url} alt="" loading="lazy" referrerpolicy="no-referrer" />`:c`<div class="placeholder"><ha-icon icon="mdi:silverware-fork-knife"></ha-icon></div>`}
-            <div class="recipe-name">${o.name}</div>
+        ${r.map(a=>o`<button class="recipe card" @click=${()=>this._openRecipe(a.id)}>
+            ${a.image_url?o`<img src=${a.image_url} alt="" loading="lazy" referrerpolicy="no-referrer" />`:o`<div class="placeholder"><ha-icon icon="mdi:silverware-fork-knife"></ha-icon></div>`}
+            <div class="recipe-name">${a.name}</div>
             <div class="row small muted">
-              ${o.total_minutes?s("minutes",{n:o.total_minutes}):d}
-              ${o.tags.slice(0,3).map(a=>c`<span class="chip">${a}</span>`)}
+              ${a.total_minutes?s("minutes",{n:a.total_minutes}):d}
+              ${a.tags.slice(0,3).map(l=>o`<span class="chip">${l}</span>`)}
             </div>
           </button>`)}
       </div>
-    `}_renderRecipe(t){let s=m(this.hass),i=this._servings??t.servings_shown;return c`<div class="card detail">
+    `}_renderRecipe(e){let s=g(this.hass),i=this._servings??e.servings_shown;return o`<div class="card detail">
       <div class="row">
         <button class="flat" @click=${()=>{this._recipe=void 0,this._servings=void 0}}>
           <ha-icon icon="mdi:arrow-left"></ha-icon>${s("back")}
         </button>
         <span class="grow"></span>
-        <button class="primary" @click=${()=>this._startCooking({recipe_id:t.id,servings:i})}>
+        <button class="primary" @click=${()=>this._startCooking({recipe_id:e.id,servings:i})}>
           <ha-icon icon="mdi:chef-hat"></ha-icon>${s("start_cooking")}
         </button>
-        <button @click=${()=>this._delete(t)}>
+        <button @click=${()=>this._delete(e)}>
           <ha-icon icon="mdi:delete-outline"></ha-icon>${s("delete")}
         </button>
       </div>
-      <h2>${t.name}</h2>
-      ${t.description?c`<p>${t.description}</p>`:d}
+      <h2>${e.name}</h2>
+      ${e.description?o`<p>${e.description}</p>`:d}
       <div class="row muted">
-        ${t.total_minutes?c`<span>${s("minutes",{n:t.total_minutes})}</span>`:d}
-        ${t.tags.map(n=>c`<span class="chip">${n}</span>`)}
-        ${t.source.url?c`<a href=${t.source.url} target="_blank" rel="noreferrer">${s("source")}: ${t.source.name??t.source.url}</a>`:d}
+        ${e.total_minutes?o`<span>${s("minutes",{n:e.total_minutes})}</span>`:d}
+        ${e.tags.map(r=>o`<span class="chip">${r}</span>`)}
+        ${e.source.url?o`<a href=${e.source.url} target="_blank" rel="noreferrer">${s("source")}: ${e.source.name??e.source.url}</a>`:d}
       </div>
       <div class="columns">
         <section>
           <h3>${s("ingredients")}</h3>
           <div class="row">
-            <button class="flat" ?disabled=${i<=1} @click=${()=>this._scale(t,i-1)}>
+            <button class="flat" ?disabled=${i<=1} @click=${()=>this._scale(e,i-1)}>
               <ha-icon icon="mdi:minus"></ha-icon>
             </button>
             <b>${i} ${s("servings")}</b>
-            <button class="flat" @click=${()=>this._scale(t,i+1)}>
+            <button class="flat" @click=${()=>this._scale(e,i+1)}>
               <ha-icon icon="mdi:plus"></ha-icon>
             </button>
           </div>
-          <ul>${t.ingredients_text.map(n=>c`<li>${n}</li>`)}</ul>
+          <ul>${e.ingredients_text.map(r=>o`<li>${r}</li>`)}</ul>
         </section>
         <section>
           <h3>${s("steps")}</h3>
           <ol>
-            ${t.steps.map(n=>c`<li>
-                ${n.text}
-                ${n.duration_s?c`<span class="chip">⏱ ${C(n.duration_s)}</span>`:d}
-                ${n.temperature_c?c`<span class="chip">🌡 ${n.temperature_c} °C</span>`:d}
+            ${e.steps.map(r=>o`<li>
+                ${r.text}
+                ${r.duration_s?o`<span class="chip">⏱ ${z(r.duration_s)}</span>`:d}
+                ${r.temperature_c?o`<span class="chip">🌡 ${r.temperature_c} °C</span>`:d}
               </li>`)}
           </ol>
         </section>
       </div>
-      ${t.notes?c`<p class="muted">${t.notes}</p>`:d}
-    </div>`}_renderDraft(t){let s=m(this.hass),i=n=>o=>{this._draft={...t,[n]:o.target.value}};return c`<div class="card form">
+      ${e.notes?o`<p class="muted">${e.notes}</p>`:d}
+    </div>`}_renderDraft(e){let s=g(this.hass),i=r=>a=>{this._draft={...e,[r]:a.target.value}};return o`<div class="card form">
       <h2>${s("new_recipe")}</h2>
-      <label>${s("name")}<input .value=${t.name} @input=${i("name")} /></label>
+      <label>${s("name")}<input .value=${e.name} @input=${i("name")} /></label>
       <div class="row">
-        <label>${s("servings")}<input type="number" min="1" .value=${String(t.servings)} @input=${i("servings")} /></label>
-        <label>${s("total_minutes")}<input type="number" min="0" .value=${t.total_minutes} @input=${i("total_minutes")} /></label>
+        <label>${s("servings")}<input type="number" min="1" .value=${String(e.servings)} @input=${i("servings")} /></label>
+        <label>${s("total_minutes")}<input type="number" min="0" .value=${e.total_minutes} @input=${i("total_minutes")} /></label>
       </div>
-      <label>${s("ingredients")}<textarea placeholder=${s("ingredients_hint")} .value=${t.ingredients} @input=${i("ingredients")}></textarea></label>
-      <label>${s("steps")}<textarea placeholder=${s("steps_hint")} .value=${t.steps} @input=${i("steps")}></textarea></label>
-      <label>${s("tags")}<input .value=${t.tags} @input=${i("tags")} /></label>
+      <label>${s("ingredients")}<textarea placeholder=${s("ingredients_hint")} .value=${e.ingredients} @input=${i("ingredients")}></textarea></label>
+      <label>${s("steps")}<textarea placeholder=${s("steps_hint")} .value=${e.steps} @input=${i("steps")}></textarea></label>
+      <label>${s("tags")}<input .value=${e.tags} @input=${i("tags")} /></label>
       <div class="row end">
         <button @click=${()=>this._draft=void 0}>${s("cancel")}</button>
-        <button class="primary" ?disabled=${this._busy||!t.name.trim()} @click=${()=>this._saveDraft(t)}>
+        <button class="primary" ?disabled=${this._busy||!e.name.trim()} @click=${()=>this._saveDraft(e)}>
           ${s("save")}
         </button>
       </div>
-    </div>`}async _openRecipe(t,s){try{this._recipe=await Me(this.hass,t,s),this._servings=this._recipe.servings_shown}catch(i){this._recipe=void 0,this._error=b(i)}}_scale(t,s){s<1||this._openRecipe(t.id,s)}_saveDraft(t){let s=i=>i.split(`
-`).map(n=>n.trim()).filter(Boolean);this._run(async()=>{let i=await _(this.hass,"create_recipe",{name:t.name.trim(),servings:Number(t.servings)||1,ingredients:s(t.ingredients),steps:s(t.steps),tags:t.tags.split(",").map(n=>n.trim()).filter(Boolean),...t.total_minutes?{total_minutes:Number(t.total_minutes)}:{}});this._draft=void 0,await this._openRecipe(i.recipe.id)})}_delete(t){let s=m(this.hass);window.confirm(s("delete_confirm",{name:t.name}))&&this._run(async()=>{await _(this.hass,"delete_recipe",{recipe_id:t.id},!1),this._recipe=void 0})}_startCooking(t){this._run(async()=>{await _(this.hass,"start_cooking",t),this._tab="cooking"})}_renderCooking(t){let s=m(this.hass),i=t.cooking,n=this._renderTimers();if(!i.active||!i.steps||!i.step){let l=g(new Date),h=t.meals.filter(p=>p.day===l&&p.recipe_id);return c`<div class="card">
+    </div>`}async _openRecipe(e,s){try{this._recipe=await Ye(this.hass,e,s),this._servings=this._recipe.servings_shown}catch(i){this._recipe=void 0,this._error=$(i)}}_scale(e,s){s<1||this._openRecipe(e.id,s)}_saveDraft(e){let s=i=>i.split(`
+`).map(r=>r.trim()).filter(Boolean);this._run(async()=>{let i=await v(this.hass,"create_recipe",{name:e.name.trim(),servings:Number(e.servings)||1,ingredients:s(e.ingredients),steps:s(e.steps),tags:e.tags.split(",").map(r=>r.trim()).filter(Boolean),...e.total_minutes?{total_minutes:Number(e.total_minutes)}:{}});this._draft=void 0,await this._openRecipe(i.recipe.id)})}_delete(e){let s=g(this.hass);window.confirm(s("delete_confirm",{name:e.name}))&&this._run(async()=>{await v(this.hass,"delete_recipe",{recipe_id:e.id},!1),this._recipe=void 0})}_startCooking(e){this._run(async()=>{await v(this.hass,"start_cooking",e),this._tab="cooking"})}_renderCooking(e){let s=g(this.hass),i=e.cooking,r=this._renderTimers();if(!i.active||!i.steps||!i.step){let c=w(new Date),h=e.meals.filter(m=>m.day===c&&m.recipe_id);return o`<div class="card">
           <p class="muted">${s("not_cooking")}</p>
-          ${h.length?c`<h3>${s("todays_meals")}</h3>
-                ${h.map(p=>c`<div class="row">
-                    <span class="grow">${s(p.slot)}: ${p.title}</span>
-                    <button class="primary" @click=${()=>this._startCooking({date:p.day,slot:p.slot})}>
+          ${h.length?o`<h3>${s("todays_meals")}</h3>
+                ${h.map(m=>o`<div class="row">
+                    <span class="grow">${s(m.slot)}: ${m.title}</span>
+                    <button class="primary" @click=${()=>this._startCooking({date:m.day,slot:m.slot})}>
                       <ha-icon icon="mdi:chef-hat"></ha-icon>${s("cook")}
                     </button>
                   </div>`)}`:d}
         </div>
-        ${n}`}let o=i.steps[i.step-1],a=l=>this._run(()=>_(this.hass,"cooking_step",l));return c`<div class="cooking">
+        ${r}`}let a=i.steps[i.step-1],l=c=>this._run(()=>v(this.hass,"cooking_step",c));return o`<div class="cooking">
       <div class="card step-card">
         <div class="row muted">
           <b class="grow">${i.recipe}</b>
           <span>${s("step_of",{n:i.step,total:i.total_steps??0})}</span>
         </div>
         <div class="progress"><div style="width:${100*i.step/(i.total_steps||1)}%"></div></div>
-        ${o.group?c`<div class="muted">${o.group}</div>`:d}
-        <p class="step-text">${o.text}</p>
+        ${a.group?o`<div class="muted">${a.group}</div>`:d}
+        <p class="step-text">${a.text}</p>
         <div class="row">
-          ${o.temperature_c?c`<span class="chip big">🌡 ${o.temperature_c} °C</span>`:d}
-          ${o.duration_s?c`<button ?disabled=${this._busy} @click=${()=>this._run(()=>_(this.hass,"start_cooking_timer",{}))}>
+          ${a.temperature_c?o`<span class="chip big">🌡 ${a.temperature_c} °C</span>`:d}
+          ${a.duration_s?o`<button ?disabled=${this._busy} @click=${()=>this._run(()=>v(this.hass,"start_cooking_timer",{}))}>
                 <ha-icon icon="mdi:timer-play-outline"></ha-icon>
-                ${s("start_timer",{time:C(o.duration_s)})}
+                ${s("start_timer",{time:z(a.duration_s)})}
               </button>`:d}
         </div>
         <div class="row nav">
-          <button class="big" ?disabled=${i.step<=1} @click=${()=>a({action:"previous"})}>
+          <button class="big" ?disabled=${i.step<=1} @click=${()=>l({action:"previous"})}>
             <ha-icon icon="mdi:chevron-left"></ha-icon>${s("previous")}
           </button>
           <span class="grow"></span>
-          ${i.step<(i.total_steps??0)?c`<button class="primary big" @click=${()=>a({action:"next"})}>
+          ${i.step<(i.total_steps??0)?o`<button class="primary big" @click=${()=>l({action:"next"})}>
                 ${s("next")}<ha-icon icon="mdi:chevron-right"></ha-icon>
-              </button>`:c`<button class="primary big" @click=${()=>this._run(()=>_(this.hass,"finish_cooking",{cooked:!0},!1))}>
+              </button>`:o`<button class="primary big" @click=${()=>this._run(()=>v(this.hass,"finish_cooking",{cooked:!0},!1))}>
                 <ha-icon icon="mdi:check"></ha-icon>${s("finish")}
               </button>`}
         </div>
       </div>
       <div class="side">
-        ${n}
+        ${r}
         <div class="card">
           <h3>${s("ingredients")} (${i.servings} ${s("servings")})</h3>
-          <ul>${(i.ingredients??[]).map(l=>c`<li>${l}</li>`)}</ul>
+          <ul>${(i.ingredients??[]).map(c=>o`<li>${c}</li>`)}</ul>
         </div>
         <div class="card">
           <ol class="steps">
-            ${i.steps.map((l,h)=>c`<li class=${h+1===i.step?"current":""} @click=${()=>a({step:h+1})}>
-                ${l.text}
+            ${i.steps.map((c,h)=>o`<li class=${h+1===i.step?"current":""} @click=${()=>l({step:h+1})}>
+                ${c.text}
               </li>`)}
           </ol>
-          <button class="flat" @click=${()=>this._run(()=>_(this.hass,"finish_cooking",{cooked:!1},!1))}>
+          <button class="flat" @click=${()=>this._run(()=>v(this.hass,"finish_cooking",{cooked:!1},!1))}>
             <ha-icon icon="mdi:close"></ha-icon>${s("stop")}
           </button>
         </div>
       </div>
-    </div>`}_renderTimers(){let t=m(this.hass),s=this._timers.filter(o=>o.status==="active"||o.status==="paused");if(!s.length||!this._timerEntity)return d;let i=this._timerEntity,n=(o,a)=>this._run(()=>this.hass.callService("timer_list",o,{timer_id:a.timer_id},{entity_id:i}));return c`<div class="card timers">
-      <h3>${t("timers")}</h3>
-      ${s.map(o=>{let a=Z(o,this._now);return c`<div class="row timer ${a<=0?"done":""}">
-          <span class="grow">${o.name??""}</span>
-          <b class="time">${C(a)}</b>
-          <button class="flat" @click=${()=>n(o.status==="paused"?"unpause_timer":"pause_timer",o)}>
-            <ha-icon icon=${o.status==="paused"?"mdi:play":"mdi:pause"}></ha-icon>
+    </div>`}_renderTimers(){let e=g(this.hass),s=this._timers.filter(a=>a.status==="active"||a.status==="paused");if(!s.length||!this._timerEntity)return d;let i=this._timerEntity,r=(a,l)=>this._run(()=>this.hass.callService("timer_list",a,{timer_id:l.timer_id},{entity_id:i}));return o`<div class="card timers">
+      <h3>${e("timers")}</h3>
+      ${s.map(a=>{let l=oe(a,this._now);return o`<div class="row timer ${l<=0?"done":""}">
+          <span class="grow">${a.name??""}</span>
+          <b class="time">${z(l)}</b>
+          <button class="flat" @click=${()=>r(a.status==="paused"?"unpause_timer":"pause_timer",a)}>
+            <ha-icon icon=${a.status==="paused"?"mdi:play":"mdi:pause"}></ha-icon>
           </button>
-          <button class="flat" @click=${()=>n("cancel_timer",o)}>
+          <button class="flat" @click=${()=>r("cancel_timer",a)}>
             <ha-icon icon="mdi:close"></ha-icon>
           </button>
         </div>`})}
-    </div>`}static{this.styles=[J,x`
+    </div>`}static{this.styles=[T,x`
       :host {
         display: block;
         min-height: 100vh;
@@ -724,4 +903,85 @@ var j=globalThis,B=j.ShadowRoot&&(j.ShadyCSS===void 0||j.ShadyCSS.nativeShadow)&
           display: none;
         }
       }
-    `]}};var _e=(r,e)=>{customElements.get(r)||customElements.define(r,e)};_e("gustl-panel",X);_e("gustl-meal-plan-card",Q);_e("gustl-cooking-card",Y);var ee=window;ee.customCards=ee.customCards??[];var Ye=(document.documentElement.lang||navigator.language).startsWith("de"),Xe=Ye?[{type:"gustl-meal-plan-card",name:"Gustl \u2013 Essensplan",description:"Die n\xE4chsten Tage aus dem Gustl-Essensplan."},{type:"gustl-cooking-card",name:"Gustl \u2013 Kochmodus",description:"Aktueller Kochschritt mit Timern und Steuerung."}]:[{type:"gustl-meal-plan-card",name:"Gustl \u2013 Meal plan",description:"The next days of the Gustl meal plan."},{type:"gustl-cooking-card",name:"Gustl \u2013 Cooking mode",description:"The current cooking step with timers and controls."}];for(let r of Xe)ee.customCards.some(e=>e.type===r.type)||ee.customCards.push({...r,preview:!0});
+    `]}};var S={ATTRIBUTE:1,CHILD:2,PROPERTY:3,BOOLEAN_ATTRIBUTE:4,EVENT:5,ELEMENT:6},pe=n=>(...t)=>({_$litDirective$:n,values:t}),L=class{constructor(t){}get _$AU(){return this._$AM._$AU}_$AT(t,e,s){this._$Ct=t,this._$AM=e,this._$Ci=s}_$AS(t,e){return this.update(t,e)}update(t,e){return this.render(...e)}};var{I:$t}=Ge,Je=n=>n;var Xe=n=>n.strings===void 0,Qe=()=>document.createComment(""),N=(n,t,e)=>{let s=n._$AA.parentNode,i=t===void 0?n._$AB:t._$AA;if(e===void 0){let r=s.insertBefore(Qe(),i),a=s.insertBefore(Qe(),i);e=new $t(r,a,n,n.options)}else{let r=e._$AB.nextSibling,a=e._$AM,l=a!==n;if(l){let c;e._$AQ?.(n),e._$AM=n,e._$AP!==void 0&&(c=n._$AU)!==a._$AU&&e._$AP(c)}if(r!==i||l){let c=e._$AA;for(;c!==r;){let h=Je(c).nextSibling;Je(s).insertBefore(c,i),c=h}}}return e},C=(n,t,e=n)=>(n._$AI(t,e),n),bt={},ue=(n,t=bt)=>n._$AH=t,et=n=>n._$AH,me=n=>{n._$AR(),n._$AA.remove()};var tt=pe(class extends L{constructor(n){if(super(n),n.type!==S.PROPERTY&&n.type!==S.ATTRIBUTE&&n.type!==S.BOOLEAN_ATTRIBUTE)throw Error("The `live` directive is not allowed on child or event bindings");if(!Xe(n))throw Error("`live` bindings can only contain a single expression")}render(n){return n}update(n,[t]){if(t===b||t===d)return t;let e=n.element,s=n.name;if(n.type===S.PROPERTY){if(t===e[s])return b}else if(n.type===S.BOOLEAN_ATTRIBUTE){if(!!t===e.hasAttribute(s))return b}else if(n.type===S.ATTRIBUTE&&e.getAttribute(s)===t+"")return b;return ue(n),t}});var st=(n,t,e)=>{let s=new Map;for(let i=t;i<=e;i++)s.set(n[i],i);return s},Ce=pe(class extends L{constructor(n){if(super(n),n.type!==S.CHILD)throw Error("repeat() can only be used in text expressions")}dt(n,t,e){let s;e===void 0?e=t:t!==void 0&&(s=t);let i=[],r=[],a=0;for(let l of n)i[a]=s?s(l,a):a,r[a]=e(l,a),a++;return{values:r,keys:i}}render(n,t,e){return this.dt(n,t,e).values}update(n,[t,e,s]){let i=et(n),{values:r,keys:a}=this.dt(t,e,s);if(!Array.isArray(i))return this.ut=a,r;let l=this.ut??=[],c=[],h,m,p=0,_=i.length-1,u=0,f=r.length-1;for(;p<=_&&u<=f;)if(i[p]===null)p++;else if(i[_]===null)_--;else if(l[p]===a[u])c[u]=C(i[p],r[u]),p++,u++;else if(l[_]===a[f])c[f]=C(i[_],r[f]),_--,f--;else if(l[p]===a[f])c[f]=C(i[p],r[f]),N(n,c[f+1],i[p]),p++,f--;else if(l[_]===a[u])c[u]=C(i[_],r[u]),N(n,i[p],i[_]),_--,u++;else if(h===void 0&&(h=st(a,u,f),m=st(l,p,_)),h.has(l[p]))if(h.has(l[_])){let k=m.get(a[u]),ve=k!==void 0?i[k]:null;if(ve===null){let Re=N(n,i[p]);C(Re,r[u]),c[u]=Re}else c[u]=C(ve,r[u]),N(n,i[p],ve),i[k]=null;u++}else me(i[_]),_--;else me(i[p]),p++;for(;u<=f;){let k=N(n,c[f+1]);C(k,r[u]),c[u++]=k}for(;p<=_;){let k=i[p++];k!==null&&me(k)}return this.ut=a,ue(n,c),b}});var _e=class extends y{constructor(){super();this._add=async e=>{e.preventDefault();let s=this._text.trim();s&&(this._text="",await this._todo("add_item",{item:s}))};this._clearDone=()=>this._todo("remove_completed_items");this._text=""}static{this.properties={hass:{attribute:!1},data:{attribute:!1},_text:{state:!0},_error:{state:!0}}}get _entity(){return this.data.entities.shopping_list}render(){let e=g(this.hass),s=this.data.shopping.filter(c=>!c.done),i=this.data.shopping.filter(c=>c.done),r=this.data.aisles.map(c=>({aisle:c,items:s.filter(h=>h.aisle===c)})).filter(c=>c.items.length),a=new Set(this.data.aisles),l=s.filter(c=>!a.has(c.aisle));return l.length&&r.push({aisle:"other",items:l}),o`
+      ${this._error?o`<div class="banner error">${this._error}</div>`:d}
+      <section class="card">
+        <form class="row" @submit=${this._add}>
+          <input
+            class="grow"
+            .value=${this._text}
+            placeholder=${e("add_item")}
+            @input=${c=>this._text=c.target.value}
+          />
+          <button class="primary" type="submit" ?disabled=${!this._text.trim()}>
+            <ha-icon icon="mdi:plus"></ha-icon>${e("add")}
+          </button>
+        </form>
+        ${!s.length&&!i.length?o`<p class="muted">${e("shopping_empty")}</p>`:d}
+        ${r.map(c=>o`<h4>${e(`aisle_${c.aisle}`)}</h4>
+            <ul>
+              ${Ce(c.items,h=>h.uid,h=>this._renderItem(h))}
+            </ul>`)}
+        ${i.length?o`<div class="row done-head">
+                <h4 class="grow">${e("done_items")} (${i.length})</h4>
+                <button class="flat" @click=${this._clearDone}>
+                  <ha-icon icon="mdi:broom"></ha-icon>${e("clear_done")}
+                </button>
+              </div>
+              <ul class="done">
+                ${Ce(i,c=>c.uid,c=>this._renderItem(c))}
+              </ul>`:d}
+      </section>
+    `}_renderItem(e){return o`<li>
+      <label>
+        <input type="checkbox" .checked=${tt(e.done)} @change=${()=>this._toggle(e)} />
+        <span class=${e.done?"struck":""}>${e.summary}</span>
+      </label>
+      ${e.sources.length?o`<span class="muted small">${e.sources.join(", ")}</span>`:d}
+    </li>`}async _todo(e,s={}){if(this._entity){this._error=void 0;try{await this.hass.callService("todo",e,s,{entity_id:this._entity})}catch(i){this._error=$(i)}}}_toggle(e){return this._todo("update_item",{item:e.uid,status:e.done?"needs_action":"completed"})}static{this.styles=[T,x`
+      .banner {
+        padding: 10px 14px;
+        border-radius: 8px;
+        margin-bottom: 12px;
+      }
+      h4 {
+        margin: 16px 0 4px;
+        color: var(--secondary-text-color);
+        font-size: 0.85em;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--divider-color);
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+      }
+      input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+      }
+      .struck {
+        text-decoration: line-through;
+        color: var(--secondary-text-color);
+      }
+      .small {
+        font-size: 0.85em;
+      }
+      .done-head {
+        align-items: center;
+      }
+    `]}};var G=(n,t)=>{customElements.get(n)||customElements.define(n,t)};G("gustl-ask",de);G("gustl-shopping",_e);G("gustl-panel",he);G("gustl-meal-plan-card",ce);G("gustl-cooking-card",le);var ge=window;ge.customCards=ge.customCards??[];var yt=(document.documentElement.lang||navigator.language).startsWith("de"),wt=yt?[{type:"gustl-meal-plan-card",name:"Gustl \u2013 Essensplan",description:"Die n\xE4chsten Tage aus dem Gustl-Essensplan."},{type:"gustl-cooking-card",name:"Gustl \u2013 Kochmodus",description:"Aktueller Kochschritt mit Timern und Steuerung."}]:[{type:"gustl-meal-plan-card",name:"Gustl \u2013 Meal plan",description:"The next days of the Gustl meal plan."},{type:"gustl-cooking-card",name:"Gustl \u2013 Cooking mode",description:"The current cooking step with timers and controls."}];for(let n of wt)ge.customCards.some(t=>t.type===n.type)||ge.customCards.push({...n,preview:!0});
