@@ -3,9 +3,11 @@
 Recipes, meal planning, shopping lists and cooking for Home Assistant – built on Home
 Assistant's own building blocks (calendar, to-do, AI Task, Assist) instead of a separate app.
 
-> **Status:** early development (0.1). Recipes, the meal plan calendar, the shopping list,
-> import (URL, text, photo), meal planning with or without AI and the Assist tools work.
-> Cooking mode, the panel and the pantry follow.
+> **Status:** 0.2 – feature complete for a first release: recipes, import (URL, text, photo),
+> meal planning with or without AI, shopping list, pantry with best-before dates, cooking mode
+> with timers, a sidebar panel, dashboard cards and Assist tools.
+
+![Week view of the Gustl panel](docs/images/panel-week.png)
 
 Gustl speaks German and English.
 
@@ -25,7 +27,15 @@ Gustl speaks German and English.
 - **Assist tools:** ask your voice assistant what's for dinner, what you can cook with what's in
   the fridge, to plan the week or to put milk on the shopping list.
 - **Shopping list** as a to-do entity, generated from the plan: ingredients are merged, staples
-  (salt, pepper, water) skipped and items sorted by supermarket aisle. Your own items stay.
+  (salt, pepper, water) skipped, what is in the pantry subtracted and items sorted by
+  supermarket aisle. Your own items stay.
+- **Pantry** as a to-do entity with best-before dates. Checked-off shopping items move into it.
+  Planning prefers recipes that use up what expires soon.
+- **Cooking mode:** step by step on the panel, a dashboard card or by voice. Step times start
+  kitchen timers on a `timer_list` entity; every step fires an event and can run a script, e.g.
+  to preheat the oven.
+- **Sidebar panel** with week view, recipe book (import, create, scale) and cooking mode, plus
+  two **dashboard cards**.
 
 ## Requirements
 
@@ -73,6 +83,8 @@ Gustl can be set up once per Home Assistant instance.
   dish may repeat, maximum cooking time on weekdays and weekends, and calendars with your
   appointments: an appointment shortly before a meal shortens the cooking time, one during the
   meal leaves leftovers or a free slot.
+- **Kitchen:** a script that runs at every cooking step (see below), whether checked-off
+  shopping items move into the pantry, and how many days ahead "expiring soon" looks.
 - **AI and Assist:** AI task entity used for AI features (empty = the preferred one from the
   Home Assistant settings) and whether Gustl offers its tools to Assist.
 
@@ -84,6 +96,40 @@ Changing options reloads the integration; your data is kept.
 |---|---|
 | `calendar.gustl_meal_plan` (`calendar.gustl_essensplan` in German) | The meal plan. Every planned meal is an event. Create, move and delete meals in the calendar; a meal whose title matches a recipe name is linked to that recipe. |
 | `todo.gustl_shopping_list` (`todo.gustl_einkaufsliste`) | The shopping list. Items you add are parsed ("2 l Milch") and sorted into an aisle. |
+| `todo.gustl_pantry` (`todo.gustl_vorrat`) | What you have at home, with an optional best-before date (due date). |
+| `timer_list.gustl_cooking_timers` (`timer_list.gustl_kochtimer`) | Kitchen timers of the cooking mode. Timers are kept in memory and do not survive a restart. |
+| `sensor.gustl_cooking_mode` (`sensor.gustl_kochmodus`) | `idle` or `cooking`; attributes: recipe, step, total steps, step text, duration and temperature. |
+| `sensor.gustl_next_meal` (`sensor.gustl_nachste_mahlzeit`) | Title of the next planned meal; attributes: date, slot, recipe. |
+| `sensor.gustl_expiring_soon` (`sensor.gustl_bald_ablaufend`) | Number of pantry items that expire within the configured days; attribute `items`. |
+
+## Panel and cards
+
+Gustl adds a **Gustl** entry to the sidebar:
+
+- **Week:** the plan of a week. Add a recipe or free text to a slot, remove meals, start cooking,
+  plan the week (with wishes) and generate the shopping list. Pantry items that expire soon are
+  shown on top.
+- **Recipes:** search, import from a URL or text, create recipes, scale servings, delete.
+- **Cooking:** the current step in large type, back/next, a timer button for steps with a
+  time, running timers with pause and cancel, the ingredients for the chosen servings.
+
+| | |
+|---|---|
+| ![Recipe](docs/images/panel-recipe.png) | ![Cooking mode](docs/images/panel-cooking.png) |
+
+Two cards can be added to any dashboard (they appear in the card picker):
+
+```yaml
+type: custom:gustl-meal-plan-card
+days: 3          # 1–14, default 3
+title: Essen     # optional
+```
+
+```yaml
+type: custom:gustl-cooking-card
+```
+
+![Cards](docs/images/cards.png)
 
 ## Actions
 
@@ -98,7 +144,11 @@ All actions are under the `gustl` domain. Most return data (`response_variable`)
 | `gustl.set_meal` / `gustl.clear_meal` | Plan or remove a meal (`date`, `slot`, `recipe_id` or `title`). `leftovers: true` plans the leftovers of an earlier meal with the same recipe and makes that one "cook double". |
 | `gustl.get_meal_plan` | Return the planned meals of a period (default: the next 7 days). |
 | `gustl.generate_plan` | Plan the free meals of `days` days from `start_date` (default: 7 days from today). Optional: `slots`, `wishes`, `overwrite` (also replan planned meals), `dry_run` (return without saving), `use_ai` (default: AI if set up, falling back to the rule-based planner; `false`: never). Returns the meals and the slots that could not be filled. |
-| `gustl.generate_shopping_list` | Build the shopping list from the plan (default: the next 7 days). Generated items are replaced, your own items stay. |
+| `gustl.generate_shopping_list` | Build the shopping list from the plan (default: the next 7 days). Generated items are replaced, your own items stay; pantry items are subtracted. |
+| `gustl.start_cooking` | Start cooking mode with `recipe_id`, with the meal at `date`/`slot`, or with the next planned meal. Optional `servings` (default: from the plan, doubled for "cook double"). |
+| `gustl.cooking_step` | Go to the `next`, `previous`, `first` or `last` step (`action`) or to step number `step`. |
+| `gustl.start_cooking_timer` | Start a timer for the current step (or step number `step`) with the time from its text. |
+| `gustl.finish_cooking` | End cooking mode. With `cooked: true` (default) the recipe is marked as cooked and the meal as done. |
 
 Example: import a recipe and plan it for tomorrow.
 
@@ -126,9 +176,12 @@ API get these tools:
 | `gustl__suggest_meal` | Recipes for the ingredients you have, with what is missing. |
 | `gustl__get_meal_plan`, `gustl__set_meal`, `gustl__plan_meals` | Read and change the meal plan, plan the coming days. |
 | `gustl__add_to_shopping_list` | Put items on the Gustl shopping list. |
+| `gustl__get_pantry`, `gustl__add_to_pantry` | Read and fill the pantry. |
+| `gustl__cooking` | Cooking mode by voice: start, status, next, previous, repeat, go to a step, timer, finish. |
 
 Example: "Was gibt es heute Abend?", "Was kann ich mit Zucchini und Feta kochen?",
-"Plane die nächste Woche, aber am Freitag Pizza."
+"Plane die nächste Woche, aber am Freitag Pizza.", "Wir kochen jetzt Linsen-Dal", "Nächster
+Schritt", "Stell den Timer".
 
 ## Repairs
 
@@ -141,6 +194,42 @@ plans without AI until another entity is chosen.
 |---|---|
 | `gustl_plan_updated` | `start_date`, `end_date` |
 | `gustl_shopping_list_generated` | `start_date`, `end_date`, `items` |
+| `gustl_cooking_step` | `recipe_id`, `recipe`, `step`, `total_steps`, `text`, `duration_s`, `temperature_c` |
+| `gustl_cooking_finished` | `recipe_id`, `name`, `cooked` |
+
+### Kitchen appliances
+
+Gustl does not talk to appliances itself. Choose a script under **Options → Kitchen**; it runs at
+every cooking step with the variables of `gustl_cooking_step`. Example: preheat the oven when a
+step mentions a temperature.
+
+```yaml
+alias: Gustl – Ofen vorheizen
+mode: restart
+sequence:
+  - condition: template
+    value_template: "{{ temperature_c is not none }}"
+  - action: climate.set_temperature   # or your oven's own action
+    target:
+      entity_id: climate.backofen
+    data:
+      temperature: "{{ temperature_c }}"
+```
+
+The same works with an automation on the event:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: gustl_cooking_step
+conditions:
+  - condition: template
+    value_template: "{{ trigger.event.data.step == 1 }}"
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.kuche
+```
 
 ## Data and privacy
 
@@ -153,15 +242,15 @@ your wishes. For imports, it receives the page text, the text or the photo you g
 ## Removal
 
 1. **Settings → Devices & services → Gustl → ⋮ → Delete.**
-2. Optionally remove `.storage/gustl.recipes`, `.storage/gustl.plan` and
-   `.storage/gustl.shopping` from your configuration folder to delete all recipes and plans.
+2. Optionally remove `.storage/gustl.recipes`, `.storage/gustl.plan`,
+   `.storage/gustl.shopping` and `.storage/gustl.pantry` from your configuration folder to delete all recipes and plans.
 3. If installed from the Marketplace, uninstall Gustl there.
 
 <!-- ha-marketplace:exclude-start -->
 ## Development
 
 Requirements: [uv](https://docs.astral.sh/uv/) (installs Python 3.14 itself), Node.js LTS for the
-frontend later. Works the same on Linux, macOS and in the devcontainer.
+frontend. Works the same on Linux, macOS and in the devcontainer.
 
 ```bash
 scripts/setup     # create .venv with Home Assistant 2026.12 and the test tools
@@ -169,7 +258,11 @@ scripts/develop   # start Home Assistant on http://localhost:8123 with Gustl loa
 scripts/lint      # ruff format, ruff check, mypy
 scripts/test      # pytest with coverage
 python3 scripts/translations.py  # regenerate translations/de.json and en.json
+cd frontend && npm ci && npm run build  # rebuild custom_components/gustl/frontend/gustl.js
 ```
+
+The frontend (Lit, TypeScript) lives in `frontend/src`. The built bundle is committed so the
+integration installs without a build step; CI checks that it is up to date.
 
 The architecture and the reasoning behind it are in [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
 <!-- ha-marketplace:exclude-end -->
