@@ -7,6 +7,8 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.gustl.const import DOMAIN, ConfKey
+from custom_components.gustl.recipes.ingredients import food_key
+from custom_components.gustl.suggest import same_food
 from homeassistant.components.ai_task import GenDataTaskResult
 from homeassistant.components.ai_task.const import DATA_PREFERENCES
 from homeassistant.core import HomeAssistant
@@ -191,3 +193,21 @@ async def test_ideas_respect_dislikes_time_and_count(
         )
     assert [i["name"] for i in result["ideas"]] == ["Omelett"]
     assert "at most 15 minutes" in mock.call_args.kwargs["instructions"]
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "same"),
+    [
+        ("Linsen", "rote Linsen", True),
+        ("Knoblauch", "Knoblauchzehen", True),
+        ("Tomaten", "passierte Tomaten", True),
+        ("Zwiebel", "Zwiebeln", True),
+        ("Milch", "Kokosmilch", False),
+        ("Hack", "Rinderhack", False),
+        ("Feta", "Butter", False),
+    ],
+)
+def test_same_food(first: str, second: str, same: bool) -> None:
+    """Compounds only match from the front, not "Milch" in "Kokosmilch"."""
+    assert same_food(food_key(first), food_key(second)) is same
+    assert same_food(food_key(second), food_key(first)) is same
