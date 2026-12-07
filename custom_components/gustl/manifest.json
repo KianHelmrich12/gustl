@@ -1,0 +1,31 @@
+{
+  "domain": "gustl",
+  "name": "Gustl",
+  "after_dependencies": [
+    "ai_task",
+    "frontend",
+    "llm",
+    "panel_custom"
+  ],
+  "categories": [
+    "productivity_information.shopping_groceries",
+    "productivity_information.calendars_todos",
+    "appliances_cleaning.cooking"
+  ],
+  "codeowners": [
+    "@KianHelmrich12"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/KianHelmrich12/gustl",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/KianHelmrich12/gustl/issues",
+  "quality_scale": "bronze",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.2.0"
+}

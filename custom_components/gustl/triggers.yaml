@@ -1,0 +1,52 @@
+cooking_started: {}
+cooking_step: {}
+cooking_finished:
+  fields:
+    result:
+      required: true
+      default: any
+      selector:
+        select:
+          translation_key: cooking_result
+          options:
+            - any
+            - cooked
+            - cancelled
+meal_starts_soon:
+  fields:
+    slot:
+      required: true
+      default: any
+      selector:
+        select:
+          translation_key: trigger_slot
+          options:
+            - any
+            - breakfast
+            - lunch
+            - dinner
+    minutes:
+      required: true
+      default: 60
+      selector:
+        number:
+          min: 0
+          max: 1440
+          mode: box
+          unit_of_measurement: min
+pantry_item_expiring:
+  fields:
+    days:
+      required: true
+      default: 1
+      selector:
+        number:
+          min: 0
+          max: 60
+          mode: box
+          unit_of_measurement: d
+    time:
+      required: true
+      default: "08:00:00"
+      selector:
+        time: {}

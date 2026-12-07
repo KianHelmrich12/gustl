@@ -1,0 +1,23 @@
+is_cooking: {}
+meal_planned:
+  fields:
+    day:
+      required: true
+      default: today
+      selector:
+        select:
+          translation_key: condition_day
+          options:
+            - today
+            - tomorrow
+    slot:
+      required: true
+      default: any
+      selector:
+        select:
+          translation_key: trigger_slot
+          options:
+            - any
+            - breakfast
+            - lunch
+            - dinner

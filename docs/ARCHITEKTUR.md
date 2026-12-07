@@ -63,6 +63,9 @@ Stand: 2026-12-07 · Ziel: Home Assistant **2026.12** · Status: **Entwurf, wart
 - **W5 – Kategorie:** Es gibt keine Kategorie „Rezepte/Küche“, siehe Frage 1.
 - **W6 – Übersetzungen:** Kein `strings.json` und kein Lokalise für Custom-Integrationen. Wir pflegen `de.json` und
   `en.json` direkt.
+- **W8 – Test-Paket:** Der Prompt nennt `pytest-homeassistant-custom-component`. Dessen letzte Version (0.13.375) ist an HA 2026.10.4
+  gebunden und lädt mit 2026.12 nicht (u. a. `httpx`→`httpx2`-Alias, geänderte Logger-API). Core liefert seit 2026.12 selbst
+  `pytest-homeassistant` für Custom-Integrationen aus; das ist laut README der Nachfolger.
 - **W7 – Bronze-Regel `brands`** spricht vom Brands-Repository. Für Custom-Integrationen gilt stattdessen der Ordner
   `brand/` (und die HACS-Action akzeptiert beides).
 
@@ -332,7 +335,7 @@ Ein Rezeptschritt mit `temperature_c` bietet im Kochmodus „Ofen vorheizen“ a
 ```
 
 Zur Toolchain: `uv` verwaltet Python 3.14 selbst, deshalb funktioniert das Setup auf Arch, im Devcontainer und in CI
-gleich. `pytest-homeassistant-custom-component` wird auf die Version gepinnt, die zu HA 2026.12 gehört. Frontend mit
+gleich. Für Tests nutzen wir das seit Core 2026.12 offizielle Paket **`pytest-homeassistant`** (gleiche Version wie HA). `pytest-homeassistant-custom-component` gibt es nur bis HA 2026.10.4 und ist mit 2026.12 inkompatibel (siehe W8). Frontend mit
 Node LTS. Der Devcontainer bringt Python 3.14 und Node mit, `scripts/develop` startet `hass -c config`.
 
 ## 9. Phasen (wie im Prompt)
@@ -359,3 +362,33 @@ Node LTS. Der Devcontainer bringt Python 3.14 und Node mit, `scripts/develop` st
 5. **Lizenz:** MIT oder Apache-2.0?
 6. **Arbeitsbranch:** Diese Umgebung schreibt den Branch `claude/modest-meitner-7kz5uj` vor, von dem aus ich Draft-PRs
    gegen `main` öffnen würde. Commit-Nachrichten und PR-Texte schreibe ich nach deiner Regel ohne KI-Verweise.
+
+---
+
+## 11. Stand der Umsetzung (0.2) und Abweichungen vom Vorschlag
+
+Umgesetzt sind die Phasen 1–5 mit diesen Abweichungen:
+
+| Vorschlag | Umsetzung | Grund |
+|---|---|---|
+| Vorrat pro Ort (Speisekammer, Kühlschrank, Gefrierschrank) | Eine Vorratsliste `todo.gustl_vorrat` mit MHD | Einfacher Einstieg; Orte lassen sich später als weitere Listen ergänzen. **Offen, ob gewünscht.** |
+| Geräteprofile (Home Connect, Miele …) und `gustl.preheat_appliance` | Skript pro Kochschritt (Option „Küche“), Event `gustl_cooking_step` und Trigger `gustl.cooking_step` mit `temperature_c` | Ein Skript deckt jedes Gerät ab, ohne Profile pflegen zu müssen. **Offen, ob Profile trotzdem gewünscht sind.** |
+| `gustl.scale_recipe` | `gustl.get_recipe` mit `servings` | Eine Action weniger, gleiche Funktion |
+| `next_step` / `previous_step` / `stop_cooking` | `gustl.cooking_step` (`action`/`step`), `gustl.finish_cooking` (`cooked`) | Weniger Actions, auch „springe zu Schritt 3“ möglich |
+| Websocket `gustl/recipes/…`, `gustl/plan/…`, `gustl/cooking/subscribe` | `gustl/overview`, `gustl/recipe`, `gustl/subscribe`; Änderungen laufen über die Actions | Panel, Automationen und Sprache verhalten sich gleich |
+| Event `gustl_cooking_step_changed` | `gustl_cooking_step` | kürzer |
+| Kochtimer neustartfest | `InMemoryTimerListEntity` | wie in Frage 4 für den Anfang vorgeschlagen |
+
+`gustl.consume_pantry` bucht nur Einträge mit Menge in passender Einheit ab; nach dem Kochen geschieht das
+automatisch, wenn die Option „Nach dem Kochen abbuchen“ an ist (Standard: aus).
+
+Der Import von Mealie-/Tandoor-Exporten ist eine eigene Action `gustl.import_file` (statt `file` in
+`gustl.import_recipe`), weil sie viele Rezepte auf einmal liefert. Sie liest `.zip` (auch verschachtelt, wie bei
+Tandoor) und `.json` und erkennt das Format an den Feldern; erlaubt sind nur Pfade, die Home Assistant freigibt
+(`www`, Medienordner, `allowlist_external_dirs`).
+
+Releases: Ein Tag `vX.Y.Z` startet `.github/workflows/release.yaml` (Version prüfen, CI, hassfest, GitHub-Release
+mit `gustl.zip`). Der Marketplace braucht veröffentlichte GitHub-Releases, ein Tag allein reicht nicht. `zip_release`
+bleibt aus: Das Bundle ist committet, der Marketplace lädt den Ordner aus dem Release; das ZIP ist für die manuelle
+Installation. Statt sechs einzelner Workflows gibt es `ci.yaml` (Lint, Typen, Tests, Frontend), `validate.yaml`
+(Marketplace, hassfest) und `release.yaml`.

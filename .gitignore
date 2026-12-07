@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+node_modules/
+config/*
+!config/configuration.yaml
+
+# Created by automation tests
+tests/testing_config/

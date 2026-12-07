@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Start a Home Assistant development instance with Gustl loaded from this repo.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+mkdir -p config
+# Home Assistant imports custom_components from PYTHONPATH as well as from config/.
+export PYTHONPATH="${PWD}${PYTHONPATH:+:${PYTHONPATH}}"
+exec uv run hass --config "${PWD}/config" --debug "$@"

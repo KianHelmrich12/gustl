@@ -1,0 +1,7 @@
+# Development instance for Gustl. Started by scripts/develop.
+default_config:
+
+logger:
+  default: info
+  logs:
+    custom_components.gustl: debug

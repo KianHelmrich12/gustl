@@ -1,0 +1,776 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Gustl",
+        "description": "A few details about your household. Everything can be changed later in the options.",
+        "data": {
+          "household_size": "People in the household",
+          "language": "Language",
+          "diet": "Diet",
+          "slots": "Planned meals"
+        },
+        "data_description": {
+          "household_size": "Default servings for planning and shopping.",
+          "language": "Language for the shopping list, quantities and AI texts.",
+          "diet": "Respected in suggestions and planning.",
+          "slots": "Which meals of the day are planned."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Gustl is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Gustl settings",
+        "sections": {
+          "household": {
+            "name": "Household",
+            "data": {
+              "household_size": "People in the household",
+              "language": "Language",
+              "diet": "Diet",
+              "exclusions": "Exclusions and intolerances",
+              "dislikes": "Dislikes"
+            },
+            "data_description": {
+              "household_size": "Default servings for planning and shopping.",
+              "language": "Language for the shopping list, quantities and AI texts.",
+              "diet": "Respected in suggestions and planning.",
+              "exclusions": "Ingredients that must never be used. Recipes with them are filtered out before AI planning; the list itself is not sent to the AI.",
+              "dislikes": "Ingredients to avoid where possible."
+            }
+          },
+          "planning": {
+            "name": "Planning",
+            "data": {
+              "slots": "Planned meals",
+              "breakfast_time": "Breakfast time",
+              "lunch_time": "Lunch time",
+              "dinner_time": "Dinner time",
+              "meal_duration": "Meal duration",
+              "no_repeat_days": "No repeat within",
+              "weekday_minutes": "Cooking time on weekdays",
+              "weekend_minutes": "Cooking time on weekends",
+              "busy_calendars": "Busy calendars"
+            },
+            "data_description": {
+              "slots": "Which meals of the day are planned.",
+              "breakfast_time": "Start in the calendar.",
+              "lunch_time": "Start in the calendar.",
+              "dinner_time": "Start in the calendar.",
+              "meal_duration": "Length of the calendar events in minutes.",
+              "no_repeat_days": "Days before a dish is suggested again.",
+              "weekday_minutes": "Maximum minutes per dish Monday to Friday.",
+              "weekend_minutes": "Maximum minutes per dish on weekends.",
+              "busy_calendars": "Events in these calendars shorten the cooking time before a meal. If an event overlaps the meal, leftovers are planned."
+            }
+          },
+          "kitchen": {
+            "name": "Kitchen and pantry",
+            "data": {
+              "step_script": "Script for cooking steps",
+              "shopping_to_pantry": "Move bought items to the pantry",
+              "consume_pantry": "Use up after cooking",
+              "expiry_days": "Expiry warning"
+            },
+            "data_description": {
+              "step_script": "Started at every step in cooking mode with the variables recipe, step, text, duration_s and temperature_c – e.g. to preheat the oven.",
+              "shopping_to_pantry": "Checked-off shopping list items are added to the pantry.",
+              "consume_pantry": "When a recipe is cooked, its ingredients are taken out of the pantry (only items with a quantity).",
+              "expiry_days": "Days before the best-before date from which a pantry item counts as expiring soon."
+            }
+          },
+          "ai": {
+            "name": "AI and Assist",
+            "data": {
+              "ai_task_entity": "AI task entity",
+              "llm_tools": "Tools for Assist"
+            },
+            "data_description": {
+              "ai_task_entity": "Used for AI planning and import. Leave empty to use the preferred entity from the Home Assistant settings.",
+              "llm_tools": "Provide Gustl tools (recipes, plan, shopping list) to voice assistants that use the \"Device control\" API."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "no_slots": "Please select at least one meal."
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "de": "Deutsch",
+        "en": "English"
+      }
+    },
+    "diet": {
+      "options": {
+        "omnivore": "Everything",
+        "flexitarian": "Flexitarian",
+        "pescetarian": "Pescetarian",
+        "vegetarian": "Vegetarian",
+        "vegan": "Vegan"
+      }
+    },
+    "cooking_action": {
+      "options": {
+        "next": "Next",
+        "previous": "Previous",
+        "first": "First",
+        "last": "Last"
+      }
+    },
+    "trigger_slot": {
+      "options": {
+        "any": "Any meal",
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner"
+      }
+    },
+    "cooking_result": {
+      "options": {
+        "any": "Any",
+        "cooked": "Cooked",
+        "cancelled": "Cancelled"
+      }
+    },
+    "condition_day": {
+      "options": {
+        "today": "Today",
+        "tomorrow": "Tomorrow"
+      }
+    },
+    "slot": {
+      "options": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner"
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "meal_plan": {
+        "name": "Meal plan"
+      }
+    },
+    "todo": {
+      "shopping_list": {
+        "name": "Shopping list"
+      },
+      "pantry": {
+        "name": "Pantry"
+      }
+    },
+    "timer_list": {
+      "cooking_timers": {
+        "name": "Cooking timers"
+      }
+    },
+    "sensor": {
+      "cooking": {
+        "name": "Cooking mode",
+        "state": {
+          "idle": "Idle",
+          "cooking": "Cooking"
+        }
+      },
+      "next_meal": {
+        "name": "Next meal"
+      },
+      "expiring": {
+        "name": "Expiring soon"
+      }
+    }
+  },
+  "services": {
+    "import_recipe": {
+      "name": "Import recipe",
+      "description": "Imports a recipe from a web page, text or a photo. Pages without schema.org/Recipe, text and photos are read with AI Task.",
+      "fields": {
+        "url": {
+          "name": "URL",
+          "description": "Address of the recipe page."
+        },
+        "text": {
+          "name": "Text",
+          "description": "Recipe as text, e.g. from a message."
+        },
+        "image": {
+          "name": "Photo",
+          "description": "Photo of a recipe, e.g. from a cookbook. The AI task entity must support attachments."
+        },
+        "update_existing": {
+          "name": "Update existing",
+          "description": "Re-read a recipe already imported from this address."
+        }
+      }
+    },
+    "create_recipe": {
+      "name": "Create recipe",
+      "description": "Creates a new recipe.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the recipe."
+        },
+        "description": {
+          "name": "Description",
+          "description": "Short description."
+        },
+        "servings": {
+          "name": "Servings",
+          "description": "Number of servings."
+        },
+        "ingredients": {
+          "name": "Ingredients",
+          "description": "One ingredient per line, e.g. \"200 g flour\"."
+        },
+        "steps": {
+          "name": "Steps",
+          "description": "One preparation step per entry."
+        },
+        "tags": {
+          "name": "Tags",
+          "description": "For example \"vegetarian\" or \"quick\"."
+        },
+        "prep_minutes": {
+          "name": "Preparation time",
+          "description": "Preparation time in minutes."
+        },
+        "cook_minutes": {
+          "name": "Cooking time",
+          "description": "Cooking or baking time in minutes."
+        },
+        "total_minutes": {
+          "name": "Total time",
+          "description": "Total time in minutes."
+        },
+        "source_url": {
+          "name": "Source",
+          "description": "Web address of the source."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Your own notes on the recipe."
+        }
+      }
+    },
+    "update_recipe": {
+      "name": "Update recipe",
+      "description": "Changes the given fields of a recipe.",
+      "fields": {
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "ID of the recipe, e.g. from a search."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name of the recipe."
+        },
+        "description": {
+          "name": "Description",
+          "description": "Short description."
+        },
+        "servings": {
+          "name": "Servings",
+          "description": "Number of servings."
+        },
+        "ingredients": {
+          "name": "Ingredients",
+          "description": "One ingredient per line, e.g. \"200 g flour\"."
+        },
+        "steps": {
+          "name": "Steps",
+          "description": "One preparation step per entry."
+        },
+        "tags": {
+          "name": "Tags",
+          "description": "For example \"vegetarian\" or \"quick\"."
+        },
+        "prep_minutes": {
+          "name": "Preparation time",
+          "description": "Preparation time in minutes."
+        },
+        "cook_minutes": {
+          "name": "Cooking time",
+          "description": "Cooking or baking time in minutes."
+        },
+        "total_minutes": {
+          "name": "Total time",
+          "description": "Total time in minutes."
+        },
+        "source_url": {
+          "name": "Source",
+          "description": "Web address of the source."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Your own notes on the recipe."
+        }
+      }
+    },
+    "delete_recipe": {
+      "name": "Delete recipe",
+      "description": "Deletes a recipe. Planned meals are kept as free text.",
+      "fields": {
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "ID of the recipe, e.g. from a search."
+        }
+      }
+    },
+    "get_recipe": {
+      "name": "Get recipe",
+      "description": "Returns a recipe, optionally scaled to other servings.",
+      "fields": {
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "ID of the recipe, e.g. from a search."
+        },
+        "servings": {
+          "name": "Servings",
+          "description": "Number of servings."
+        }
+      }
+    },
+    "search_recipes": {
+      "name": "Search recipes",
+      "description": "Searches recipes by text, ingredients, tags and time.",
+      "fields": {
+        "query": {
+          "name": "Query",
+          "description": "Text in name, description or tags."
+        },
+        "ingredients": {
+          "name": "Ingredients",
+          "description": "All of these ingredients must be used."
+        },
+        "tags": {
+          "name": "Tags",
+          "description": "All of these tags must be set."
+        },
+        "max_minutes": {
+          "name": "Maximum minutes",
+          "description": "Maximum total time."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Maximum number of results."
+        }
+      }
+    },
+    "set_meal": {
+      "name": "Plan meal",
+      "description": "Puts a recipe or free text into a slot of the meal plan.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Day of the meal."
+        },
+        "slot": {
+          "name": "Meal",
+          "description": "Breakfast, lunch or dinner."
+        },
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "ID of the recipe, e.g. from a search."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Free text if no recipe is chosen."
+        },
+        "servings": {
+          "name": "Servings",
+          "description": "Default: household size."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Note for the meal."
+        },
+        "cook_double": {
+          "name": "Cook double",
+          "description": "Cook a double batch for leftovers."
+        },
+        "leftovers": {
+          "name": "Leftovers",
+          "description": "Eat leftovers of an earlier meal with the same recipe. That meal is then cooked double."
+        }
+      }
+    },
+    "clear_meal": {
+      "name": "Clear meal",
+      "description": "Removes a meal from the meal plan.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Day of the meal."
+        },
+        "slot": {
+          "name": "Meal",
+          "description": "Breakfast, lunch or dinner."
+        }
+      }
+    },
+    "get_meal_plan": {
+      "name": "Get meal plan",
+      "description": "Returns the planned meals of a period.",
+      "fields": {
+        "start_date": {
+          "name": "Start date",
+          "description": "First day. Default: today."
+        },
+        "end_date": {
+          "name": "End date",
+          "description": "Last day. Default: six days after the start."
+        }
+      }
+    },
+    "generate_plan": {
+      "name": "Generate meal plan",
+      "description": "Plans free meals with recipes from the collection. Respects diet, exclusions, cooking time and repeats. With AI Task the AI picks from suitable recipes, otherwise a rule-based plan is made.",
+      "fields": {
+        "start_date": {
+          "name": "Start date",
+          "description": "First day. Default: today."
+        },
+        "days": {
+          "name": "Days",
+          "description": "Number of days."
+        },
+        "slots": {
+          "name": "Meals",
+          "description": "Default: the meals from the options."
+        },
+        "wishes": {
+          "name": "Wishes",
+          "description": "For example \"more fish, pizza on Friday\". AI only."
+        },
+        "overwrite": {
+          "name": "Overwrite",
+          "description": "Also replan meals that are already planned."
+        },
+        "dry_run": {
+          "name": "Suggestion only",
+          "description": "Return the plan without saving it."
+        },
+        "use_ai": {
+          "name": "Use AI",
+          "description": "Default: AI if set up. Off: always rule-based."
+        }
+      }
+    },
+    "start_cooking": {
+      "name": "Start cooking",
+      "description": "Starts cooking mode for a recipe or a planned meal. Without details, the next planned meal is cooked.",
+      "fields": {
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "ID of the recipe, e.g. from a search."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Day of the planned meal."
+        },
+        "slot": {
+          "name": "Meal",
+          "description": "Breakfast, lunch or dinner."
+        },
+        "servings": {
+          "name": "Servings",
+          "description": "Default: from the plan or the household size."
+        }
+      }
+    },
+    "cooking_step": {
+      "name": "Change cooking step",
+      "description": "Goes to the next, previous or a given step in cooking mode.",
+      "fields": {
+        "action": {
+          "name": "Direction",
+          "description": "Next, previous, first or last step."
+        },
+        "step": {
+          "name": "Step",
+          "description": "Number of the step; takes precedence over the direction."
+        }
+      }
+    },
+    "start_cooking_timer": {
+      "name": "Start cooking timer",
+      "description": "Starts a timer with the time from the step.",
+      "fields": {
+        "step": {
+          "name": "Step",
+          "description": "Default: the current step."
+        }
+      }
+    },
+    "finish_cooking": {
+      "name": "Finish cooking",
+      "description": "Ends cooking mode.",
+      "fields": {
+        "cooked": {
+          "name": "Cooked",
+          "description": "Mark the recipe and the meal as cooked."
+        }
+      }
+    },
+    "suggest_meals": {
+      "name": "What can I cook?",
+      "description": "Suggests matching recipes from the collection and – with AI – new ideas, for the given ingredients or the pantry.",
+      "fields": {
+        "ingredients": {
+          "name": "Ingredients",
+          "description": "What is at hand. Leave empty to use the pantry."
+        },
+        "wishes": {
+          "name": "Wishes",
+          "description": "For the AI ideas, e.g. “quick, spicy please”."
+        },
+        "max_minutes": {
+          "name": "Maximum minutes",
+          "description": "Maximum total time."
+        },
+        "ideas": {
+          "name": "AI ideas",
+          "description": "How many new recipe ideas the AI should suggest (0 = none)."
+        },
+        "use_ai": {
+          "name": "Use AI",
+          "description": "Empty: AI if set up. Off: never. On: fail if no AI is available."
+        }
+      }
+    },
+    "add_to_shopping_list": {
+      "name": "Add to shopping list",
+      "description": "Puts items or the ingredients of a recipe on the Gustl shopping list.",
+      "fields": {
+        "items": {
+          "name": "Items",
+          "description": "E.g. “2 l milk”."
+        },
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "ID of the recipe, e.g. from a search."
+        },
+        "servings": {
+          "name": "Servings",
+          "description": "Number of servings."
+        },
+        "only_missing": {
+          "name": "Only missing",
+          "description": "Leave out ingredients that are in the pantry and staples such as salt."
+        },
+        "ingredients": {
+          "name": "At hand",
+          "description": "With “Only missing”: count these ingredients as at hand instead of the pantry."
+        }
+      }
+    },
+    "import_file": {
+      "name": "Import recipes from a file",
+      "description": "Imports recipes from a Mealie or Tandoor export or from schema.org JSON (.zip or .json).",
+      "fields": {
+        "path": {
+          "name": "Path",
+          "description": "Path of the file, relative to the configuration folder (e.g. www/mealie.zip) or absolute. Allowed are www, the media folders and folders in allowlist_external_dirs."
+        },
+        "update_existing": {
+          "name": "Update existing",
+          "description": "Overwrite recipes with the same source or name instead of skipping them."
+        }
+      }
+    },
+    "consume_pantry": {
+      "name": "Take from the pantry",
+      "description": "Takes the ingredients of a recipe out of the pantry. Only items with a quantity in a matching unit are reduced; what is used up is removed.",
+      "fields": {
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "ID of the recipe, e.g. from a search."
+        },
+        "servings": {
+          "name": "Servings",
+          "description": "Number of servings."
+        },
+        "dry_run": {
+          "name": "Preview only",
+          "description": "Return the changes without saving them."
+        }
+      }
+    },
+    "generate_shopping_list": {
+      "name": "Generate shopping list",
+      "description": "Builds the shopping list from the meal plan. What is in the pantry is subtracted. Previously generated items are replaced, manual ones are kept.",
+      "fields": {
+        "start_date": {
+          "name": "Start date",
+          "description": "First day. Default: today."
+        },
+        "end_date": {
+          "name": "End date",
+          "description": "Last day. Default: six days after the start."
+        }
+      }
+    }
+  },
+  "triggers": {
+    "cooking_started": {
+      "name": "Cooking started",
+      "description": "Triggers when cooking mode starts with a recipe."
+    },
+    "cooking_step": {
+      "name": "Cooking step changed",
+      "description": "Triggers at every step of cooking mode, including the first. Includes the text, time and temperature of the step."
+    },
+    "cooking_finished": {
+      "name": "Cooking finished",
+      "description": "Triggers when cooking mode ends.",
+      "fields": {
+        "result": {
+          "name": "Result",
+          "description": "Only when cooked or only when cancelled."
+        }
+      }
+    },
+    "meal_starts_soon": {
+      "name": "Meal starts soon",
+      "description": "Triggers the chosen time before a planned meal, e.g. to thaw or preheat.",
+      "fields": {
+        "slot": {
+          "name": "Meal",
+          "description": "Only for this meal of the day."
+        },
+        "minutes": {
+          "name": "Lead time",
+          "description": "How many minutes before the meal."
+        }
+      }
+    },
+    "pantry_item_expiring": {
+      "name": "Pantry item expiring",
+      "description": "Triggers once a day for every pantry item whose best-before date is the chosen number of days away.",
+      "fields": {
+        "days": {
+          "name": "Days before",
+          "description": "0 = on the day it expires."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When during the day to check."
+        }
+      }
+    }
+  },
+  "conditions": {
+    "is_cooking": {
+      "name": "Cooking mode active",
+      "description": "Tests if cooking mode is active."
+    },
+    "meal_planned": {
+      "name": "Meal planned",
+      "description": "Tests if a meal is planned today or tomorrow and not cooked yet.",
+      "fields": {
+        "day": {
+          "name": "Day",
+          "description": "Today or tomorrow."
+        },
+        "slot": {
+          "name": "Meal",
+          "description": "Only for this meal of the day."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Gustl is not set up or not loaded."
+    },
+    "recipe_not_found": {
+      "message": "Recipe {recipe_id} does not exist."
+    },
+    "meal_not_found": {
+      "message": "Meal {uid} does not exist."
+    },
+    "item_not_found": {
+      "message": "Item {uid} does not exist."
+    },
+    "invalid_range": {
+      "message": "The end date is before the start date."
+    },
+    "fetch_failed": {
+      "message": "Could not load {url}: {error}"
+    },
+    "nothing_to_add": {
+      "message": "There is nothing to add."
+    },
+    "path_not_allowed": {
+      "message": "Home Assistant may not access {path}. Put the file into the www or media folder or allow its folder with allowlist_external_dirs."
+    },
+    "import_file_failed": {
+      "message": "Could not read {path}: {error}"
+    },
+    "no_recipes_in_file": {
+      "message": "No recipes were found in {path}."
+    },
+    "no_recipe_found": {
+      "message": "No recipe (schema.org/Recipe) found on {url}."
+    },
+    "meal_needs_recipe_or_title": {
+      "message": "Please give a recipe or a title."
+    },
+    "import_needs_source": {
+      "message": "Please give a URL, a text or a photo."
+    },
+    "ai_unavailable": {
+      "message": "AI Task is not set up. Set up an AI integration and choose an AI task entity in the Gustl options."
+    },
+    "ai_unavailable_reason": {
+      "message": "AI Task cannot be used: {error}"
+    },
+    "ai_failed": {
+      "message": "The AI request failed: {error}"
+    },
+    "ai_invalid_response": {
+      "message": "The AI did not return a usable answer."
+    },
+    "ai_no_recipe": {
+      "message": "The AI did not find a recipe."
+    },
+    "not_cooking": {
+      "message": "Nothing is being cooked."
+    },
+    "nothing_to_cook": {
+      "message": "Please give a recipe – no meal with a recipe is planned."
+    },
+    "recipe_has_no_steps": {
+      "message": "The recipe \"{name}\" has no steps."
+    },
+    "invalid_step": {
+      "message": "This step does not exist."
+    },
+    "step_has_no_time": {
+      "message": "This step has no time."
+    },
+    "no_timer_list": {
+      "message": "The cooking timers are not available."
+    },
+    "no_leftovers_source": {
+      "message": "There is no meal with this recipe in the seven days before that could leave leftovers."
+    }
+  },
+  "issues": {
+    "ai_task_entity_missing": {
+      "title": "AI task entity for Gustl is missing",
+      "description": "The AI task entity {entity_id} chosen in Gustl no longer exists. Choose another one in the Gustl options or leave the field empty to use the preferred entity. Until then Gustl plans without AI."
+    }
+  }
+}
