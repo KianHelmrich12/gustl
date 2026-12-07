@@ -1,0 +1,68 @@
+name: Release
+
+# Push a tag like v0.3.0 (after `python3 scripts/version.py set 0.3.0`) to
+# publish a release. Tags with a suffix (v0.3.0-beta.1) become pre-releases.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yaml
+
+  hassfest:
+    name: Hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: home-assistant/actions/hassfest@master
+
+  release:
+    name: Publish
+    needs: [checks, hassfest]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Tag matches the version
+        run: python3 scripts/version.py check "$GITHUB_REF_NAME"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build the frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          git diff --exit-code -- ../custom_components/gustl/frontend/gustl.js
+
+      - name: Package
+        run: |
+          cd custom_components/gustl
+          zip -r -X "$GITHUB_WORKSPACE/gustl.zip" . -x '*__pycache__*' '*.pyc'
+          cd "$GITHUB_WORKSPACE"
+          sha256sum gustl.zip > gustl.zip.sha256
+          unzip -l gustl.zip
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--verify-tag --generate-notes --title "Gustl $GITHUB_REF_NAME")
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" gustl.zip gustl.zip.sha256 "${flags[@]}"
