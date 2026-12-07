@@ -47,6 +47,8 @@ Gustl speaks German and English.
   planning prefers recipes with ingredients that expire soon, and Assist answers "Was kann ich
   mit Zucchini und Feta kochen?".
 - **Collect recipes:** share a recipe link, paste text or take a photo of a cookbook page.
+- **Move from Mealie or Tandoor:** export there, copy the ZIP to `www/` and run
+  `gustl.import_file`.
 
 ## Requirements
 
@@ -150,6 +152,7 @@ All actions are under the `gustl` domain. Most return data (`response_variable`)
 | Action | What it does |
 |---|---|
 | `gustl.import_recipe` | Import a recipe from a `url`, a `text` or an `image` (photo). Pages without schema.org/Recipe, text and photos need AI Task; photos need an AI task entity that supports attachments. Importing the same URL again returns the stored recipe unless `update_existing: true`. |
+| `gustl.import_file` | Import all recipes of a **Mealie** or **Tandoor** export (`.zip`) or of a `.json` file (Mealie, Tandoor or schema.org). `path` is relative to the configuration folder, e.g. `www/mealie.zip`; allowed are `www`, the media folders and folders in `allowlist_external_dirs`. Recipes with the same source or name are skipped unless `update_existing: true`. Returns the created, updated and skipped recipes. |
 | `gustl.create_recipe` / `gustl.update_recipe` / `gustl.delete_recipe` | Manage recipes. Ingredients are lines like `200 g Mehl`, steps are plain text. |
 | `gustl.get_recipe` | Return a recipe, scaled to `servings` if given. |
 | `gustl.search_recipes` | Search by text, ingredients, tags and maximum time. |

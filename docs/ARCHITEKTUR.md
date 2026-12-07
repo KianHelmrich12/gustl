@@ -382,4 +382,7 @@ Umgesetzt sind die Phasen 1–5 mit diesen Abweichungen:
 `gustl.consume_pantry` bucht nur Einträge mit Menge in passender Einheit ab; nach dem Kochen geschieht das
 automatisch, wenn die Option „Nach dem Kochen abbuchen“ an ist (Standard: aus).
 
-Noch nicht umgesetzt: Import von Mealie-/Tandoor-Exporten (`file`).
+Der Import von Mealie-/Tandoor-Exporten ist eine eigene Action `gustl.import_file` (statt `file` in
+`gustl.import_recipe`), weil sie viele Rezepte auf einmal liefert. Sie liest `.zip` (auch verschachtelt, wie bei
+Tandoor) und `.json` und erkennt das Format an den Feldern; erlaubt sind nur Pfade, die Home Assistant freigibt
+(`www`, Medienordner, `allowlist_external_dirs`).
