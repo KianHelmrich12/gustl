@@ -19,6 +19,8 @@ export class GustlAsk extends LitElement {
   static properties = {
     hass: { attribute: false },
     data: { attribute: false },
+    chat: { type: Boolean },
+    embedded: { type: Boolean, reflect: true },
     _chat: { state: true },
     _question: { state: true },
     _asking: { state: true },
@@ -33,6 +35,10 @@ export class GustlAsk extends LitElement {
 
   declare hass: HomeAssistant;
   declare data: Overview;
+  /** Show the chat with Assist. */
+  declare chat: boolean;
+  /** Inside a dashboard card: no boxes, no "show recipe". */
+  declare embedded: boolean;
   declare _chat: ChatMessage[];
   declare _question: string;
   declare _asking: boolean;
@@ -50,6 +56,8 @@ export class GustlAsk extends LitElement {
 
   constructor() {
     super();
+    this.chat = true;
+    this.embedded = false;
     this._chat = [];
     this._question = "";
     this._asking = false;
@@ -63,31 +71,7 @@ export class GustlAsk extends LitElement {
     return html`
       ${this._error ? html`<div class="banner error">${this._error}</div>` : nothing}
       ${this._note ? html`<div class="banner">${this._note}</div>` : nothing}
-      <section class="card chat">
-        <div class="messages">
-          ${this._chat.map(
-            (m) => html`<div class="message ${m.from}">${m.text}</div>`,
-          )}
-          ${this._asking ? html`<div class="message assistant muted">${t("thinking")}</div>` : nothing}
-        </div>
-        <form class="row" @submit=${this._ask}>
-          <input
-            class="grow"
-            .value=${this._question}
-            placeholder=${t("ask_placeholder")}
-            @input=${(e: Event) => (this._question = (e.target as HTMLInputElement).value)}
-          />
-          <button class="primary" type="submit" ?disabled=${this._asking || !this._question.trim()}>
-            <ha-icon icon="mdi:send"></ha-icon>${t("send")}
-          </button>
-          ${this._chat.length
-            ? html`<button type="button" class="flat" title=${t("new_chat")} @click=${this._reset}>
-                <ha-icon icon="mdi:refresh"></ha-icon>
-              </button>`
-            : nothing}
-        </form>
-        <div class="muted small">${t("chat_hint")}</div>
-      </section>
+      ${this.chat ? this._renderChat() : nothing}
 
       <section class="card">
         <h3>${t("suggestions")}</h3>
@@ -112,6 +96,35 @@ export class GustlAsk extends LitElement {
         ${this._result ? this._renderResult(this._result) : nothing}
       </section>
     `;
+  }
+
+  private _renderChat() {
+    const t = localize(this.hass);
+    return html`<section class="card chat">
+        <div class="messages">
+          ${this._chat.map(
+            (m) => html`<div class="message ${m.from}">${m.text}</div>`,
+          )}
+          ${this._asking ? html`<div class="message assistant muted">${t("thinking")}</div>` : nothing}
+        </div>
+        <form class="row nowrap" @submit=${this._ask}>
+          <input
+            class="grow"
+            .value=${this._question}
+            placeholder=${t("ask_placeholder")}
+            @input=${(e: Event) => (this._question = (e.target as HTMLInputElement).value)}
+          />
+          <button class="primary" type="submit" ?disabled=${this._asking || !this._question.trim()}>
+            <ha-icon icon="mdi:send"></ha-icon>${t("send")}
+          </button>
+          ${this._chat.length
+            ? html`<button type="button" class="flat" title=${t("new_chat")} @click=${this._reset}>
+                <ha-icon icon="mdi:refresh"></ha-icon>
+              </button>`
+            : nothing}
+        </form>
+        <div class="muted small">${t("chat_hint")}</div>
+      </section>`;
   }
 
   private _renderResult(result: Suggestions) {
@@ -149,9 +162,11 @@ export class GustlAsk extends LitElement {
       </div>
       ${this._missing(r.missing)}
       <div class="row wrap">
-        <button @click=${() => this._event("gustl-open-recipe", r.recipe_id)}>
-          <ha-icon icon="mdi:book-open-variant"></ha-icon>${t("show_recipe")}
-        </button>
+        ${this.embedded
+          ? nothing
+          : html`<button @click=${() => this._event("gustl-open-recipe", r.recipe_id)}>
+              <ha-icon icon="mdi:book-open-variant"></ha-icon>${t("show_recipe")}
+            </button>`}
         <button
           @click=${() =>
             this._do(async () => {
@@ -211,7 +226,7 @@ export class GustlAsk extends LitElement {
                 ...(idea.description ? { description: idea.description } : {}),
                 ...(idea.total_minutes ? { total_minutes: idea.total_minutes } : {}),
               });
-              this._event("gustl-open-recipe", res.recipe.id);
+              if (!this.embedded) this._event("gustl-open-recipe", res.recipe.id);
               return t("saved");
             })}
         >
@@ -311,6 +326,17 @@ export class GustlAsk extends LitElement {
         padding: 10px 14px;
         border-radius: 8px;
         background: var(--secondary-background-color);
+      }
+      .nowrap {
+        flex-wrap: nowrap;
+      }
+      .nowrap input {
+        min-width: 0;
+      }
+      :host([embedded]) .card {
+        border: none;
+        padding: 0;
+        background: none;
       }
       .chat {
         display: flex;

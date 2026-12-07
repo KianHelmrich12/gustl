@@ -3,9 +3,9 @@
 Recipes, meal planning, shopping lists and cooking for Home Assistant – built on Home
 Assistant's own building blocks (calendar, to-do, AI Task, Assist) instead of a separate app.
 
-> **Status:** 0.2 – feature complete for a first release: recipes, import (URL, text, photo),
+> **Status:** 0.3 – recipes, import (URL, text, photo),
 > meal planning with or without AI, shopping list, pantry with best-before dates, cooking mode
-> with timers, a sidebar panel, dashboard cards and Assist tools.
+> with timers, "what can I cook?" with AI ideas, a sidebar panel, dashboard cards and Assist tools.
 
 ![Week view of the Gustl panel](docs/images/panel-week.png)
 
@@ -38,7 +38,7 @@ Gustl speaks German and English.
   the pantry (or what you name), new AI ideas for it, and one click to put what is missing on
   the shopping list, save an idea as a recipe or plan it for today.
 - **Sidebar panel** with week view, recipe book (import, create, scale), "What can I cook?" with
-  a chat to your voice assistant, the shopping list by aisle and cooking mode, plus two
+  a chat to your voice assistant, the shopping list by aisle and cooking mode, plus three
   **dashboard cards**.
 
 ## Use cases
@@ -151,7 +151,7 @@ Gustl adds a **Gustl** entry to the sidebar:
 | ![Recipe](docs/images/panel-recipe.png) | ![Cooking mode](docs/images/panel-cooking.png) |
 | ![What can I cook?](docs/images/panel-ask.png) | ![Shopping list](docs/images/panel-shopping.png) |
 
-Two cards can be added to any dashboard (they appear in the card picker):
+Three cards can be added to any dashboard (they appear in the card picker):
 
 ```yaml
 type: custom:gustl-meal-plan-card
@@ -161,6 +161,12 @@ title: Essen     # optional
 
 ```yaml
 type: custom:gustl-cooking-card
+```
+
+```yaml
+type: custom:gustl-ask-card   # "What can I cook?" for a kitchen tablet
+chat: true       # show the chat with Assist, default true
+title: Kochen    # optional
 ```
 
 ![Cards](docs/images/cards.png)

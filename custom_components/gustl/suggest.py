@@ -48,8 +48,23 @@ def available_foods(data: GustlData, ingredients: list[str] | None) -> dict[str,
     }
 
 
+def same_food(first: str, second: str) -> bool:
+    """Return whether two food keys name the same food.
+
+    Every word of the shorter key must be a word of the other one or the
+    start of a compound there: "linse" is "rote_linse", "knoblauch" is
+    "knoblauchzeh", but "milch" is not "kokosmilch".
+    """
+    short, long = sorted(
+        (first.split("_"), second.split("_")), key=lambda w: (len(w), len("".join(w)))
+    )
+    return all(
+        any(w == s or (len(s) >= 3 and w.startswith(s)) for w in long) for s in short
+    )
+
+
 def _matches(key: str, wanted: dict[str, str] | set[str]) -> bool:
-    return any(w in key or key in w for w in wanted)
+    return any(same_food(key, w) for w in wanted)
 
 
 def missing_foods(recipe: Recipe, wanted: dict[str, str]) -> list[str]:
@@ -86,9 +101,7 @@ def suggest_recipes(
             continue
         keys = [line.food_key for line in recipe.ingredients if line.food_key]
         used = [
-            name
-            for key, name in wanted.items()
-            if any(key in k or k in key for k in keys)
+            name for key, name in wanted.items() if any(same_food(key, k) for k in keys)
         ]
         if not used:
             continue
