@@ -18,6 +18,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Home Assistant and the requirements it pins are raised together, by hand,
+    # when Gustl moves to a new Home Assistant version.
+    ignore:
+      - dependency-name: homeassistant
+      - dependency-name: pytest-homeassistant
+      - dependency-name: gazetteer-matcher
+      - dependency-name: hassil
+      - dependency-name: home-assistant-intents
     groups:
       python:
         patterns: ["*"]
