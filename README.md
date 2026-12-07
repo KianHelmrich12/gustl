@@ -3,9 +3,9 @@
 Recipes, meal planning, shopping lists and cooking for Home Assistant – built on Home
 Assistant's own building blocks (calendar, to-do, AI Task, Assist) instead of a separate app.
 
-> **Status:** 0.2 – feature complete for a first release: recipes, import (URL, text, photo),
+> **Status:** 0.3 – recipes, import (URL, text, photo),
 > meal planning with or without AI, shopping list, pantry with best-before dates, cooking mode
-> with timers, a sidebar panel, dashboard cards and Assist tools.
+> with timers, "what can I cook?" with AI ideas, a sidebar panel, dashboard cards and Assist tools.
 
 ![Week view of the Gustl panel](docs/images/panel-week.png)
 
