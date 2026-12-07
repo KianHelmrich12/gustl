@@ -15,7 +15,13 @@ from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, EVENT_COOKING_FINISHED, EVENT_COOKING_STEP, LOGGER
+from .const import (
+    DOMAIN,
+    EVENT_COOKING_FINISHED,
+    EVENT_COOKING_STARTED,
+    EVENT_COOKING_STEP,
+    LOGGER,
+)
 from .models import MealStatus, Recipe
 from .recipes.ingredients import format_ingredient
 from .recipes.scaling import scale_ingredients
@@ -100,6 +106,16 @@ class CookingManager:
             servings=servings or self._settings.household_size,
             meal_uid=meal_uid,
         )
+        self._hass.bus.async_fire(
+            EVENT_COOKING_STARTED,
+            {
+                "recipe_id": recipe.id,
+                "recipe": recipe.name,
+                "servings": self.session.servings,
+                "meal_uid": meal_uid,
+            },
+            context=context,
+        )
         await self._async_step_changed(context)
         return self.session
 
@@ -163,6 +179,7 @@ class CookingManager:
             EVENT_COOKING_FINISHED,
             {
                 "recipe_id": session.recipe.id,
+                "recipe": session.recipe.name,
                 "name": session.recipe.name,
                 "cooked": cooked,
             },

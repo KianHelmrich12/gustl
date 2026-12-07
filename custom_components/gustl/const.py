@@ -84,6 +84,7 @@ SUPPORTED_LANGUAGES: Final = ["de", "en"]
 
 EVENT_PLAN_UPDATED: Final = f"{DOMAIN}_plan_updated"
 EVENT_SHOPPING_LIST_GENERATED: Final = f"{DOMAIN}_shopping_list_generated"
+EVENT_COOKING_STARTED: Final = f"{DOMAIN}_cooking_started"
 EVENT_COOKING_STEP: Final = f"{DOMAIN}_cooking_step"
 EVENT_COOKING_FINISHED: Final = f"{DOMAIN}_cooking_finished"
 
