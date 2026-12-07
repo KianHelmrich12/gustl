@@ -1,13 +1,18 @@
 {
   "domain": "gustl",
   "name": "Gustl",
-  "after_dependencies": ["ai_task"],
+  "after_dependencies": [
+    "ai_task",
+    "llm"
+  ],
   "categories": [
     "productivity_information.shopping_groceries",
     "productivity_information.calendars_todos",
     "appliances_cleaning.cooking"
   ],
-  "codeowners": ["@KianHelmrich12"],
+  "codeowners": [
+    "@KianHelmrich12"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/KianHelmrich12/gustl",
   "integration_type": "service",
