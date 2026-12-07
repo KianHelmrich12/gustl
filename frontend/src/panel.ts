@@ -114,8 +114,13 @@ export class GustlPanel extends LitElement {
     this._now = Date.now();
   }
 
+  private _onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && this._picker) this._picker = undefined;
+  };
+
   connectedCallback(): void {
     super.connectedCallback();
+    window.addEventListener("keydown", this._onKey);
     this._clock = window.setInterval(() => {
       if (this._timers.some((t) => t.status === "active")) this._now = Date.now();
     }, 1000);
@@ -124,6 +129,7 @@ export class GustlPanel extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener("keydown", this._onKey);
     window.clearInterval(this._clock);
     this._unsubscribe?.then((unsub) => unsub()).catch(() => undefined);
     this._unsubscribeTimers?.then((unsub) => unsub()).catch(() => undefined);
@@ -352,7 +358,7 @@ export class GustlPanel extends LitElement {
         close();
       });
     return html`<div class="backdrop" @click=${close}>
-      <div class="dialog card" @click=${(e: Event) => e.stopPropagation()}>
+      <div class="dialog card" role="dialog" aria-modal="true" @click=${(e: Event) => e.stopPropagation()}>
         <h3>${weekday(this.hass, parseDate(picker.day), "long")} · ${t(picker.slot)}</h3>
         <input
           class="full"

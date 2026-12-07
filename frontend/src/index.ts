@@ -18,9 +18,16 @@ interface CustomCard {
 
 const w = window as unknown as { customCards?: CustomCard[] };
 w.customCards = w.customCards ?? [];
-for (const card of [
-  { type: "gustl-meal-plan-card", name: "Gustl – Essensplan", description: "Die nächsten Tage aus dem Gustl-Essensplan." },
-  { type: "gustl-cooking-card", name: "Gustl – Kochmodus", description: "Aktueller Kochschritt mit Timern und Steuerung." },
-]) {
+const german = (document.documentElement.lang || navigator.language).startsWith("de");
+const cards = german
+  ? [
+      { type: "gustl-meal-plan-card", name: "Gustl – Essensplan", description: "Die nächsten Tage aus dem Gustl-Essensplan." },
+      { type: "gustl-cooking-card", name: "Gustl – Kochmodus", description: "Aktueller Kochschritt mit Timern und Steuerung." },
+    ]
+  : [
+      { type: "gustl-meal-plan-card", name: "Gustl – Meal plan", description: "The next days of the Gustl meal plan." },
+      { type: "gustl-cooking-card", name: "Gustl – Cooking mode", description: "The current cooking step with timers and controls." },
+    ];
+for (const card of cards) {
   if (!w.customCards.some((c) => c.type === card.type)) w.customCards.push({ ...card, preview: true });
 }
