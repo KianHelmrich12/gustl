@@ -226,6 +226,7 @@ export class GustlPanel extends LitElement {
   private _go(tab: Tab, draft = false) {
     this._tab = tab;
     this._message = undefined;
+    this._error = undefined;
     if (tab === "recipes") {
       this._recipe = undefined;
       this._servings = undefined;
@@ -1150,10 +1151,12 @@ export class GustlPanel extends LitElement {
       }
       .import-text {
         min-height: 40px;
+        /* On a phone the buttons wrap below instead of squeezing the field. */
+        flex: 1 1 220px;
       }
       .recipes {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
         gap: 12px;
       }
       .recipe {

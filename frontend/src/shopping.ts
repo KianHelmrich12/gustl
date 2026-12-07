@@ -82,6 +82,13 @@ export class GustlShopping extends LitElement {
               </div>
             </div>`
           : nothing}
+        ${open.length || done.length
+          ? html`<div class="row end">
+              <button class="flat" ?disabled=${this._busy} @click=${this._fromPlan}>
+                <ha-icon icon="mdi:cart-arrow-down"></ha-icon>${t("shopping_from_plan")}
+              </button>
+            </div>`
+          : nothing}
         ${groups.map(
           (g) => html`<h4>${t(`aisle_${g.aisle}` as Key)}</h4>
             <ul>
@@ -215,6 +222,9 @@ export class GustlShopping extends LitElement {
         .label {
           display: none;
         }
+      }
+      .end {
+        justify-content: flex-end;
       }
       .done-head {
         align-items: center;
