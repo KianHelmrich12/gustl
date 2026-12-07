@@ -60,18 +60,27 @@ Gustl speaks German and English.
 
 ## Installation
 
-### Marketplace
+### Marketplace (recommended)
 
-1. In Home Assistant, open **Settings → Marketplace** and search for **Gustl**.
-2. Install it. A restart is not needed for the first installation.
-3. Continue with [Setup](#setup).
+<!-- ha-marketplace:exclude-start -->
+[![Open Gustl in the Marketplace of your Home Assistant.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=KianHelmrich12&repository=gustl&category=integration)
+
+1. Click the button above, or open **Settings → Marketplace → ⋮ → Add from link** and enter
+   `https://github.com/KianHelmrich12/gustl` (type: integration).
+<!-- ha-marketplace:exclude-end -->
+2. Select **Gustl** and **Download**.
+3. Restart Home Assistant when asked.
+4. Continue with [Setup](#setup).
+
+Updates appear under **Settings → Updates** with the release notes.
 
 <!-- ha-marketplace:exclude-start -->
 ### Manual
 
-1. Copy `custom_components/gustl` into the `custom_components` folder of your Home Assistant
-   configuration.
-2. Restart Home Assistant.
+1. Download `gustl.zip` from the [latest release](https://github.com/KianHelmrich12/gustl/releases/latest).
+2. Extract it into a new folder `custom_components/gustl` in your Home Assistant configuration
+   folder (next to `configuration.yaml`), so that `custom_components/gustl/manifest.json` exists.
+3. Restart Home Assistant and continue with [Setup](#setup).
 <!-- ha-marketplace:exclude-end -->
 
 ## Setup
@@ -403,6 +412,20 @@ cd frontend && npm ci && npm run build  # rebuild custom_components/gustl/fronte
 
 The frontend (Lit, TypeScript) lives in `frontend/src`. The built bundle is committed so the
 integration installs without a build step; CI checks that it is up to date.
+
+### Releasing
+
+```bash
+python3 scripts/version.py set 0.3.0    # manifest, pyproject, uv.lock, package.json
+git commit -am "chore: release 0.3.0" && git push
+git tag v0.3.0 && git push origin v0.3.0
+```
+
+The tag starts the release pipeline (`.github/workflows/release.yaml`): it checks that the tag
+matches the version, runs lint, types, tests, the frontend build and hassfest, and publishes a
+GitHub release with generated notes and `gustl.zip`. The Marketplace shows the new version
+within a few hours. Tags like `v0.3.0-beta.1` become pre-releases. Dependabot keeps actions,
+npm and Python dependencies up to date.
 
 The architecture and the reasoning behind it are in [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
 <!-- ha-marketplace:exclude-end -->

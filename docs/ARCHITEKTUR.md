@@ -386,3 +386,9 @@ Der Import von Mealie-/Tandoor-Exporten ist eine eigene Action `gustl.import_fil
 `gustl.import_recipe`), weil sie viele Rezepte auf einmal liefert. Sie liest `.zip` (auch verschachtelt, wie bei
 Tandoor) und `.json` und erkennt das Format an den Feldern; erlaubt sind nur Pfade, die Home Assistant freigibt
 (`www`, Medienordner, `allowlist_external_dirs`).
+
+Releases: Ein Tag `vX.Y.Z` startet `.github/workflows/release.yaml` (Version prüfen, CI, hassfest, GitHub-Release
+mit `gustl.zip`). Der Marketplace braucht veröffentlichte GitHub-Releases, ein Tag allein reicht nicht. `zip_release`
+bleibt aus: Das Bundle ist committet, der Marketplace lädt den Ordner aus dem Release; das ZIP ist für die manuelle
+Installation. Statt sechs einzelner Workflows gibt es `ci.yaml` (Lint, Typen, Tests, Frontend), `validate.yaml`
+(Marketplace, hassfest) und `release.yaml`.
