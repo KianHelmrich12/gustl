@@ -1,8 +1,8 @@
 """Check or set the version of Gustl in every file that carries it.
 
-    python3 scripts/version.py check           # all files agree
-    python3 scripts/version.py check v0.3.0    # ... and match this release tag
-    python3 scripts/version.py set 0.3.0       # write the version everywhere
+python3 scripts/version.py check           # all files agree
+python3 scripts/version.py check v0.3.0    # ... and match this release tag
+python3 scripts/version.py set 0.3.0       # write the version everywhere
 """
 
 from __future__ import annotations
