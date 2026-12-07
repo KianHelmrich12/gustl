@@ -1,8 +1,11 @@
 """Tests for the Assist tools."""
 
+from datetime import date
+
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, MockUser
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.gustl.const import DOMAIN, ConfKey
 from homeassistant.core import Context, HomeAssistant
@@ -33,7 +36,7 @@ async def _api(
     return await llm.async_get_api(hass, api_id, _context())
 
 
-async def _tool(api: llm.APIInstance, name: str, **args) -> llm.ToolResult:
+async def _tool(api: llm.APIInstance, name: str, /, **args) -> llm.ToolResult:
     return await api.async_call_tool(llm.ToolInput(f"{DOMAIN}__{name}", args))
 
 
@@ -269,3 +272,59 @@ async def test_cooking_tool(
     assert result.data["step"] == 2
     result = await _tool(api, "cooking", action="finish")
     assert result.data == {"finished": True}
+
+
+async def test_create_recipe(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """A dish asked to be saved becomes a recipe, then it can be planned."""
+    api = await _api(hass)
+    result = await _tool(
+        api,
+        "create_recipe",
+        name="Nudeln mit Pesto ",
+        ingredients=["250 g Nudeln", "1 Glas Pesto"],
+        steps=["Nudeln kochen.", "Mit Pesto mischen."],
+        total_minutes=15,
+    )
+    assert result.data["created"] is True
+    assert result.data["recipe"] == "Nudeln mit Pesto"
+    recipes = init_integration.runtime_data.recipes.recipes
+    assert [(r.name, r.total_minutes, len(r.steps)) for r in recipes] == [
+        ("Nudeln mit Pesto", 15, 2)
+    ]
+
+    # The same name again does not make a second recipe.
+    again = await _tool(
+        api, "create_recipe", name="nudeln mit pesto", ingredients=["Nudeln"]
+    )
+    assert again.data == {
+        "recipe": "Nudeln mit Pesto",
+        "recipe_id": result.data["recipe_id"],
+        "created": False,
+    }
+
+    planned = await _tool(api, "set_meal", date="2026-12-08", recipe="Nudeln mit Pesto")
+    assert planned.data["planned"]["title"] == "Nudeln mit Pesto"
+    entry = init_integration.runtime_data.plan.find(date(2026, 12, 8), "dinner")
+    assert entry is not None
+    assert entry.recipe_id == recipes[0].id
+
+
+async def test_import_recipe_tool(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    jsonld_page: str,
+) -> None:
+    """A link is imported with the import action."""
+    url = "https://rezepte.example/zucchini"
+    aioclient_mock.get(
+        url, text=jsonld_page, headers={"Content-Type": "text/html; charset=utf-8"}
+    )
+    api = await _api(hass)
+    result = await _tool(api, "import_recipe", url=url)
+    assert result.data["recipe"] == "Zucchini-Feta-Pasta"
+    assert result.data["created"] is True
+    failed = await _tool(api, "import_recipe", url="keine url")
+    assert failed.error
