@@ -37,6 +37,7 @@ export class GustlAsk extends LitElement {
     _chat: { state: true },
     _pipelines: { state: true },
     _pipeline: { state: true },
+    _pipelinesReady: { state: true },
     _question: { state: true },
     _asking: { state: true },
     _have: { state: true },
@@ -58,6 +59,8 @@ export class GustlAsk extends LitElement {
   /** Assist pipelines; the chat uses the agent of the chosen one. */
   declare _pipelines: AssistPipeline[];
   declare _pipeline?: string;
+  /** The pipelines were asked for (or Assist is not set up). */
+  declare _pipelinesReady: boolean;
   declare _question: string;
   declare _asking: boolean;
   declare _have: string;
@@ -89,11 +92,21 @@ export class GustlAsk extends LitElement {
       this._pipeline = result.preferred_pipeline ?? result.pipelines[0]?.id;
     } catch {
       // Assist is not set up: the built-in agent answers.
+    } finally {
+      this._pipelinesReady = true;
     }
   }
 
   private get _selected(): AssistPipeline | undefined {
     return this._pipelines.find((p) => p.id === this._pipeline);
+  }
+
+  /** The built-in agent only knows fixed sentences, not questions about recipes. */
+  private get _builtinAgent(): boolean {
+    // Unknown until the pipelines are loaded: no hint flashes up meanwhile.
+    if (!this._pipelinesReady) return false;
+    const agent = this._selected?.conversation_engine ?? "conversation.home_assistant";
+    return agent === "conversation.home_assistant" || agent === "homeassistant";
   }
   /** The food at hand the shown suggestions were made for (empty: pantry). */
   private _asked: string[] = [];
@@ -104,6 +117,7 @@ export class GustlAsk extends LitElement {
     this.embedded = false;
     this._chat = [];
     this._pipelines = [];
+    this._pipelinesReady = false;
     this._question = "";
     this._asking = false;
     this._have = "";
@@ -156,7 +170,7 @@ export class GustlAsk extends LitElement {
     const empty = !this._chat.length && !this._asking;
     return html`<section class="card chat">
         <div class="messages" role="log" aria-live="polite" aria-label=${t("ask")}>
-          ${empty
+          ${empty && !this._builtinAgent
             ? html`<div class="empty">
                 <ha-icon icon="mdi:chat-processing-outline"></ha-icon>
                 <span>${t("chat_empty")}</span>
@@ -171,7 +185,8 @@ export class GustlAsk extends LitElement {
               </div>`
             : nothing}
         </div>
-        ${this._chat.length
+        ${this._builtinAgent ? html`<p class="hint">${t("builtin_agent_hint")}</p>` : nothing}
+        ${this._chat.length || this._builtinAgent
           ? nothing
           : html`<div class="prompts">
               ${PROMPTS.map(
@@ -254,7 +269,7 @@ export class GustlAsk extends LitElement {
     const t = localize(this.hass);
     return html`
       ${result.available.length
-        ? html`<div class="muted small">${t("at_hand")}: ${result.available.join(", ")}</div>`
+        ? html`<div class="muted small">${t("at_hand_used")}: ${result.available.join(", ")}</div>`
         : nothing}
       <h4>${t("from_recipes")}</h4>
       ${result.recipes.length
@@ -565,6 +580,12 @@ export class GustlAsk extends LitElement {
           animation: none;
           opacity: 0.6;
         }
+      }
+      .hint {
+        margin: 0;
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--warning-color, #ffa600);
       }
       .prompts {
         display: flex;

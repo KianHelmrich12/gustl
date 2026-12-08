@@ -736,6 +736,9 @@
     "ai_unavailable_reason": {
       "message": "AI Task cannot be used: {error}"
     },
+    "text_needs_ai": {
+      "message": "Without AI, Gustl only reads recipe texts with the name on the first line and the sections \"Ingredients:\" and \"Instructions:\". Add them or choose an AI task entity in the Gustl options."
+    },
     "ai_failed": {
       "message": "The AI request failed: {error}"
     },

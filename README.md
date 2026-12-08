@@ -190,7 +190,7 @@ All actions are under the `gustl` domain. Most return data (`response_variable`)
 
 | Action | What it does |
 |---|---|
-| `gustl.import_recipe` | Import a recipe from a `url`, a `text` or an `image` (photo). Pages without schema.org/Recipe, text and photos need AI Task; photos need an AI task entity that supports attachments. Importing the same URL again returns the stored recipe unless `update_existing: true`. |
+| `gustl.import_recipe` | Import a recipe from a `url`, a `text` or an `image` (photo). Pages without schema.org/Recipe, text and photos need AI Task (without it, a text with the name on the first line and the sections "Zutaten:"/"Ingredients:" and "Zubereitung:"/"Instructions:" is still read); photos need an AI task entity that supports attachments. Importing the same URL again returns the stored recipe unless `update_existing: true`. |
 | `gustl.import_file` | Import all recipes of a **Mealie** or **Tandoor** export (`.zip`) or of a `.json` file (Mealie, Tandoor or schema.org). `path` is relative to the configuration folder, e.g. `www/mealie.zip`; allowed are `www`, the media folders and folders in `allowlist_external_dirs`. Recipes with the same source or name are skipped unless `update_existing: true`. Returns the created, updated and skipped recipes. |
 | `gustl.create_recipe` / `gustl.update_recipe` / `gustl.delete_recipe` | Manage recipes. Ingredients are lines like `200 g Mehl`, steps are plain text. |
 | `gustl.get_recipe` | Return a recipe, scaled to `servings` if given. |

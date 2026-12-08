@@ -736,6 +736,9 @@
     "ai_unavailable_reason": {
       "message": "AI Task kann nicht verwendet werden: {error}"
     },
+    "text_needs_ai": {
+      "message": "Ohne KI liest Gustl nur Rezepttexte mit dem Namen in der ersten Zeile und den Abschnitten „Zutaten:“ und „Zubereitung:“. Ergänze sie oder wähle in den Gustl-Optionen eine AI-Task-Entität."
+    },
     "ai_failed": {
       "message": "Die KI-Anfrage ist fehlgeschlagen: {error}"
     },
