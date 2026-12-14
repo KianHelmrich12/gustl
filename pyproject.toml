@@ -12,7 +12,7 @@ dev = [
   "pytest-homeassistant==2026.12.0",
   "pytest-cov==7.1.0",
   "mypy==2.4.1",
-  "ruff==0.17.6",
+  "ruff==0.17.7",
   # Requirements of integrations Gustl uses in tests (ai_task → conversation);
   # pytest-homeassistant does not install integration requirements.
   "gazetteer-matcher==1.1.0",
